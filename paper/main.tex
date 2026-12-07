@@ -1,0 +1,523 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 \rvert}
+\newcommand{\braket}[2]{\langle #1 \vert #2 \rangle}
+\newcommand{\ketbra}[2]{\lvert #1 \rangle\langle #2 \rvert}
+\newcommand{\calH}{\mathcal{H}}
+\newcommand{\calB}{\mathcal{B}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calU}{\mathcal{U}}
+\newcommand{\calP}{\mathbb{P}}
+
+\title{\textbf{Exact Entanglement Thresholds for Quantum Channel $k$-Antidistinguishability: The $15^\circ$ Pauli Gap, $T$-Magic Landau $\Z_3$ Symmetry Breaking, Conditional Min-Entropy Staircases, and Observable-Algebra Leakage Bounds}}
+\author{Lluis Eriksson\\
+\small\texttt{editor@airr.science}}
+\date{December 7, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine exact entanglement thresholds, universal entropy ceilings, and algebraic no-go laws for conclusive $k$-exclusion ($k$-antidistinguishability) of finite families of quantum channels.
+First, for the symmetric three-axis Pauli unitary channel triple $\{U_1 = e^{i\alpha X}, U_2 = e^{i\alpha Y}, U_3 = e^{i\alpha Z}\} \subset SU(2)$ ($\alpha \in [0,\pi/2]$), we prove that exact channel antidistinguishability is impossible for $\alpha < \pi/4$ regardless of entanglement, requires exact minimum bipartite probe concurrence
+\[
+  C_{\min}(\alpha) \;=\; \sqrt{1 - \frac{3\bigl(\tfrac{1}{4} - \cos^4\alpha\bigr)}{\sin^4\alpha}}
+\]
+for every $\alpha \in [\pi/4, \pi/3]$—establishing an exact $15^\circ$ entanglement separation gap $[\pi/4, \pi/3)$ on which entanglement assistance succeeds with zero error while every unassisted probe (pure or mixed) strictly fails—and is globally certified over the full Bloch sphere via an exact circulant--Chebyshev overlap factorization, radial monotonicity, and a finite rational bivariate Bernstein positivity certificate (391 non-negative exact rational coefficients across Boxes A, B1, and B2). Throughout $(\pi/4, \pi/3]$, minimum concurrence is attained uniquely when the reduced Bloch vector aligns with either of the two antipodal $\Z_3$-invariant $T$-magic axes $\vec{r}_\pm = \pm\frac{1}{\sqrt{3}}(1,1,1)$ (with all eight $T$-magic vertices realized across the four relative axis-sign classes), and the spherical Hessian of the Caves--Fuchs--Schack functional exhibits a Landau-type critical sign flip proportional to $(4\cos^2\alpha - 1)(4\cos^4\alpha + 3\cos^2\alpha + 2)$ at $\alpha_c = \pi/3$, driving spontaneous $\Z_3$ symmetry breaking for $\alpha \in (\pi/3, \pi/2]$.
+Second, we prove that pairwise commuting unitary families exhibit zero entanglement advantage for all $k$-antidistinguishability tasks ($k \ge 1$).
+Third, for arbitrary $n$ unital quantum channels on $\C^d$ and any bipartite probe $\rho_{AB}$ (pure or mixed, arbitrary ancilla dimension), we prove the universal conditional min-entropy ceiling $k \le n\bigl(1 - 2^{H_{\min}(A|B)_\rho}/d\bigr)$, turning any super-classical exclusion $k > n(1 - 1/d)$ into a quantitative entanglement witness $-H_{\min}(A|B)_\rho \ge \log_2\frac{n}{d(n-k)}$, and we prove exact saturation across the full quantized Schmidt-rank staircase $k_{\max}(r) = d^2 - d/r$ for every divisor $r \mid d$ of the $d^2$ Weyl--Heisenberg unitaries (an exact additive entanglement gap of $d - 1$ channels).
+Fourth, bridging channel exclusion with the Zanardi--Lewis observable-algebra leakage metric, we prove a universal exact-exclusion no-go theorem for every finite family of $n \ge 2$ unital $*$-subalgebra conditional expectations $\{\calP_{\calA_i}\}$, establish the exact Choi--leakage isometry $\|\sigma_{\calB_1} - \sigma_{\calB_2}\|_2^2 = \frac{2}{d}K(\calB_1,\calB_2)$ for maximal abelian subalgebras (MASAs), and prove that the uniform-prior $k$-exclusion error floor $p_{\mathrm{err}}^{(k)} \ge k/(nd)$ is attained identically by $n \le d+1$ mutually unbiased MASAs.
+All core algebraic and combinatorial identities are formalized in standalone zero-import Lean~4.36.0 (30 theorems, zero unfinished-proof placeholders, zero \texttt{Classical.choice}) alongside an AST-audited zero-float exact-$\Q$ verifier (16 checks) and an adversarial \texttt{pytest} suite.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Quantum state antidistinguishability—also termed conclusive state exclusion—asks whether a single quantum measurement can rule out at least one (or more generally, at least $k$) candidate states from a known finite ensemble with certainty \cite{CavesFuchsSchack2002,PuseyBarrettRudolph2012,BandyopadhyayJainOppenheimPerry2014,HeinosaariKerppo2018,JohnstonRussoSikora2025}. Unlike quantum state discrimination, which demands identifying the exact state prepared, conclusive exclusion requires only eliminating $k$ impossible hypotheses without error, playing a central role in quantum foundations (notably the Pusey--Barrett--Rudolph theorem \cite{PuseyBarrettRudolph2012}), quantum communication complexity, and semidefinite programming duality.
+
+When the unknown object is not a fixed quantum state but a \emph{quantum channel} $\Phi_i : \calB(\C^d) \to \calB(\C^d)$ drawn from a finite family $\{\Phi_1, \dots, \Phi_n\}$, the experimenter gains two operational resources: the choice of input probe state and the option to entangle that probe with an auxiliary reference system $\calH_B$ that bypasses the channel. In channel discrimination, entanglement assistance is well known to enhance distinguishability for non-commuting unitaries \cite{Acin2001,DArianoLoPrestiParis2001,Watrous2018}. By contrast, the exact quantitative role of entanglement in \emph{channel $k$-antidistinguishability}—how much entanglement (measured by concurrence or conditional min-entropy) is necessary and sufficient, when entanglement gives strictly zero advantage, how intermediate Schmidt ranks interpolate between unassisted and maximally entangled ceilings, and how exact exclusion behaves for dissipative observable-algebra pinching channels—has lacked a unified, closed-form analytical characterization.
+
+In this work we resolve these four questions completely and self-containedly from first principles:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Exact $15^\circ$ Pauli entanglement gap, global minimum concurrence law, and $T$-magic Landau $\Z_3$ symmetry breaking (Theorem~\ref{thm:pauli-gap}).}
+  For the symmetric three-axis Pauli unitary channel family $U_1 = e^{i\alpha X}$, $U_2 = e^{i\alpha Y}$, $U_3 = e^{i\alpha Z}$ in $SU(2)$, we determine the exact phase diagram over $\alpha \in [0, \pi/2]$ and bipartite probe concurrence $C \in [0, 1]$ \cite{Wootters1998}. Exact exclusion is impossible for $\alpha < \pi/4$, requires strictly positive concurrence $C \ge C_{\min}(\alpha) = \sqrt{1 - 3(\frac{1}{4} - \cos^4\alpha)/\sin^4\alpha}$ throughout the $15^\circ$ gap $\alpha \in [\pi/4, \pi/3)$, and becomes unassisted at $\alpha_c = \pi/3$ precisely at the two antipodal $\Z_3$-invariant $T$-magic states $\vec{r}_\pm = \pm\frac{1}{\sqrt{3}}(1,1,1)$ \cite{BravyiKitaev2005}. To rule out asymmetric probes globally over the entire Bloch sphere without numerical grids, we derive an exact circulant--Chebyshev overlap factorization, establish radial monotonicity, and certify 391 bivariate rational Bernstein coefficients \cite{Farouki2012} in exact arithmetic $\Q$. At $\alpha_c = \pi/3$, the spherical Hessian eigenvalue factorizes into $(4\cos^2\alpha - 1)(4\cos^4\alpha + 3\cos^2\alpha + 2)$, flipping sign in a Landau-type transition that drives spontaneous $\Z_3$ symmetry breaking onto an explicit algebraic coplanarity curve for $\alpha \in (\pi/3, \pi/2]$.
+
+  \item \textbf{Commuting-channel collapse (Theorem~\ref{thm:commuting}).}
+  For any pairwise commuting unitary family $\{U_1,\dots,U_n\} \subset U(d)$ and any $k \ge 1$, entanglement provides strictly zero advantage: an entangled probe achieves $k$-antidistinguishability if and only if an explicit unassisted pure probe constructed from its diagonal marginals in the common eigenbasis achieves it with an identical output Gram matrix. Thus non-commutativity is strictly necessary for any entanglement separation in unitary channel $k$-exclusion.
+
+  \item \textbf{Universal conditional min-entropy ceiling and Weyl--Heisenberg Schmidt-rank staircase (Theorem~\ref{thm:min-entropy}).}
+  For \emph{any} $n$ unital quantum channels $\Phi_1,\dots,\Phi_n$ on $\C^d$ and \emph{any} bipartite probe $\rho_{AB}$ (pure or mixed, arbitrary ancilla dimension), we prove via a five-line operator inequality that exact $k$-antidistinguishability forces
+  \[
+    k \;\le\; n\!\left(1 - \frac{2^{H_{\min}(A|B)_\rho}}{d}\right),
+  \]
+  where $H_{\min}(A|B)_\rho$ is the quantum conditional min-entropy \cite{KonigRennerSchaffner2009}. Every super-classical exclusion $k > n(1 - 1/d)$ thereby acts as a quantitative entanglement witness $-H_{\min}(A|B)_\rho \ge \log_2\frac{n}{d(n-k)} > 0$. For the $d^2$ Weyl--Heisenberg unitaries $\{X^a Z^b\} \subset U(d)$, we prove that every divisor $r \mid d$ saturates the ceiling identically at $k_{\max}(r) = d^2 - d/r$ using a Schmidt-rank-$r$ sublattice probe, yielding a quantized entanglement staircase spanning the exact additive separation $k_{\max}^{\mathrm{EA}} - k_{\max}^{\mathrm{un}} = (d^2 - 1) - (d^2 - d) = d - 1$.
+
+  \item \textbf{Observable-algebra pinching channels: universal no-go and Zanardi--Lewis leakage saturation (Theorem~\ref{thm:algebra-pinch}).}
+  Connecting channel exclusion to the recently introduced Zanardi--Lewis leakage metric between quantum observable algebras \cite{ZanardiLewis2026}, we prove that \emph{no} finite family of $n \ge 2$ unital $*$-subalgebra conditional expectations $\{\calP_{\calA_i}\}$ admits exact $k$-antidistinguishability ($k \ge 1$) for any probe or entanglement, because the identity operator lies in every unitary commutant $\calU(\calA_i')$. Quantitatively, for maximal abelian subalgebras (MASAs) $\calB_1,\dots,\calB_n$ probed by $\ket{\Phi_d^+}$, the Choi Hilbert--Schmidt distance is an exact isometry $\|\sigma_{\calB_1} - \sigma_{\calB_2}\|_2^2 = \frac{2}{d}K(\calB_1,\calB_2)$ of the Zanardi--Lewis leakage, and the uniform-prior $k$-exclusion error obeys the sharp floor $p_{\mathrm{err}}^{(k)} \ge k/(nd)$, attained with equality by $n \le d+1$ mutually unbiased MASAs \cite{WoottersFields1989} via an explicit traceless-subspace projector POVM.
+\end{enumerate}
+
+Every proof in this paper is completely self-contained—including a ten-line elementary proof of both necessity and symmetric sufficiency of the Caves--Fuchs--Schack three-state criterion in Section~\ref{sec:prelim}—and is backed by three independent formal and computational verification layers summarized in Section~\ref{sec:verification}.
+
+\section{Preliminaries and a Self-Contained Caves--Fuchs--Schack Proof}
+\label{sec:prelim}
+
+Let $\calB(\calH)$ denote the space of linear operators on a finite-dimensional complex Hilbert space $\calH$, $\calD(\calH) = \{\rho \in \calB(\calH) : \rho \succeq 0,\, \Tr(\rho) = 1\}$ the set of density operators, and $\langle X, Y \rangle_{\HS} = \Tr(X^* Y)$ the Hilbert--Schmidt inner product with norm $\|X\|_2 = \sqrt{\Tr(X^* X)}$ and operator norm $\|X\|_{\op}$. For $n \in \N$, write $[n] := \{1, \dots, n\}$ and $\binom{[n]}{k} := \{T \subseteq [n] : |T| = k\}$.
+
+\begin{definition}[Channel $k$-Antidistinguishability and Average $k$-Exclusion Error]
+\label{def:k-anti}
+Let $\mathcal{F} = \{\Phi_1, \dots, \Phi_n\}$ be a family of completely positive trace-preserving (CPTP) maps on $\calB(\C^d)$ and let $k \in \{1, \dots, n-1\}$. Given a bipartite probe state $\rho_{AB} \in \calD(\C^d \otimes \calH_B)$, set $\rho_i := (\Phi_i \otimes \id_B)(\rho_{AB})$. A \emph{$k$-exclusion POVM} is a family $\{E_T\}_{T \in \binom{[n]}{k}} \subset \calB(\C^d \otimes \calH_B)$ satisfying $E_T \succeq 0$ and $\sum_{T \in \binom{[n]}{k}} E_T = I_{AB}$. Its uniform-prior \emph{average $k$-exclusion error} is
+\begin{equation}
+\label{eq:perr}
+  p_{\mathrm{err}}^{(k)}(\mathcal{F}; \rho_{AB}, \{E_T\}) \;:=\; \frac{1}{n} \sum_{i=1}^n \sum_{\substack{T \in \binom{[n]}{k} \\ i \in T}} \Tr(E_T \rho_i).
+\end{equation}
+The family $\mathcal{F}$ is \emph{exact $k$-antidistinguishable} with probe $\rho_{AB}$ if there exists a $k$-exclusion POVM with $p_{\mathrm{err}}^{(k)} = 0$, equivalently $\Tr(E_T \rho_i) = 0$ for all $T \in \binom{[n]}{k}$ and all $i \in T$. We call a protocol \emph{unassisted} if $\dim\calH_B = 1$ (equivalently $\rho_{AB}$ is separable, since convex combinations of product probes succeed only if every product component succeeds) and \emph{entanglement-assisted} if $\rho_{AB}$ is entangled.
+\end{definition}
+
+For pure bipartite probes $\ket{\Psi}_{AB} \in \C^2 \otimes \calH_B$ with reduced qubit state $\rho_A = \Tr_B(\ketbra{\Psi}{\Psi}) = \frac{1}{2}(I_2 + \vec{r}\cdot\vec{\sigma})$ ($\vec{r} \in \R^3$, $R := \|\vec{r}\|_2 \in [0,1]$), the eigenvalues of $\rho_A$ are $\frac{1 \pm R}{2}$, so the Wootters concurrence \cite{Wootters1998} satisfies
+\begin{equation}
+\label{eq:concurrence}
+  C(\ket{\Psi}) \;=\; 2\sqrt{\det(\rho_A)} \;=\; \sqrt{1 - R^2}, \qquad R \;=\; \sqrt{1 - C^2}.
+\end{equation}
+
+We now give a short, completely self-contained proof of the three-state criterion \cite{CavesFuchsSchack2002} in the exact form required for Theorem~\ref{thm:pauli-gap}.
+
+\begin{proposition}[Three-State Antidistinguishability Criterion]
+\label{prop:cfs}
+Let $\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3} \in \calH$ be three unit vectors with squared overlaps $x_{12} = |\braket{\phi_1}{\phi_2}|^2$, $x_{23} = |\braket{\phi_2}{\phi_3}|^2$, $x_{31} = |\braket{\phi_3}{\phi_1}|^2$, and sum $s := x_{12} + x_{23} + x_{31}$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Necessity (arbitrary overlaps):} If $\{\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3}\}$ is $1$-antidistinguishable, then
+  \begin{equation}
+  \label{eq:cfs-nec}
+    s \;\le\; 1 \qquad\text{and}\qquad (1 - s)^2 \;\ge\; 4\,x_{12} x_{23} x_{31}.
+  \end{equation}
+  \item \textbf{Sufficiency (symmetric overlaps, arbitrary phase):} If $\braket{\phi_1}{\phi_2} = \braket{\phi_2}{\phi_3} = \braket{\phi_3}{\phi_1} = \sqrt{x}\,e^{i\theta}$ with $x \in [0, \frac{1}{4}]$ and any $\theta \in \R$, then $\{\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3}\}$ is $1$-antidistinguishable.
+  \item \textbf{Qubit Bloch characterization:} If $\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3} \in \C^2$ have Bloch vectors $\vec{v}_1, \vec{v}_2, \vec{v}_3 \in S^2$, then $\{\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3}\}$ is $1$-antidistinguishable if and only if $0 \in \conv\{\vec{v}_1, \vec{v}_2, \vec{v}_3\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\textbf{(a)} Let $E_1, E_2, E_3 \succeq 0$ satisfy $E_1 + E_2 + E_3 = I$ and $\bra{\phi_j} E_j \ket{\phi_j} = 0$ for $j \in \{1,2,3\}$. Since $E_j \succeq 0$, this forces $E_j \ket{\phi_j} = 0$. Therefore
+\[
+  \braket{\phi_1}{\phi_2} \;=\; \bra{\phi_1}(E_1 + E_2 + E_3)\ket{\phi_2} \;=\; \bra{\phi_1} E_3 \ket{\phi_2}.
+\]
+Applying Cauchy--Schwarz to the positive semidefinite sesquilinear form $\bra{u} E_3 \ket{v}$ gives $x_{12} \le \bra{\phi_1} E_3 \ket{\phi_1}\,\bra{\phi_2} E_3 \ket{\phi_2}$. Define $a_1 := \bra{\phi_1} E_2 \ket{\phi_1}$, $a_2 := \bra{\phi_2} E_3 \ket{\phi_2}$, and $a_3 := \bra{\phi_3} E_1 \ket{\phi_3}$. Because $E_1 + E_2 + E_3 = I$ and $E_j\ket{\phi_j} = 0$, we have $a_j \in [0,1]$ and, setting $b_j := 1 - a_j \in [0,1]$, $\bra{\phi_1} E_3 \ket{\phi_1} = b_1$, $\bra{\phi_2} E_1 \ket{\phi_2} = b_2$, and $\bra{\phi_3} E_2 \ket{\phi_3} = b_3$. Thus
+\[
+  x_{12} \;\le\; b_1 a_2, \qquad x_{23} \;\le\; b_2 a_3, \qquad x_{31} \;\le\; b_3 a_1.
+\]
+Direct expansion of $b_j = 1 - a_j$ yields the exact polynomial identity
+\[
+  1 - (b_1 a_2 + b_2 a_3 + b_3 a_1) \;=\; a_1 a_2 a_3 + b_1 b_2 b_3.
+\]
+Consequently $1 - s \ge a_1 a_2 a_3 + b_1 b_2 b_3 \ge 0$, proving $s \le 1$, and by the AM--GM inequality $(u+v)^2 \ge 4uv$ for $u = a_1 a_2 a_3 \ge 0$ and $v = b_1 b_2 b_3 \ge 0$,
+\[
+  (1 - s)^2 \;\ge\; (a_1 a_2 a_3 + b_1 b_2 b_3)^2 \;\ge\; 4\,a_1 a_2 a_3 b_1 b_2 b_3 \;=\; 4(b_1 a_2)(b_2 a_3)(b_3 a_1) \;\ge\; 4\,x_{12} x_{23} x_{31}.
+\]
+
+\textbf{(b)} Consider first the boundary $x = \frac{1}{4}$. Define the $3\times 3$ matrix
+\[
+  B(\theta) \;:=\; \frac{1}{\sqrt{2}} \begin{pmatrix} 0 & e^{-i\theta/2} & e^{i\theta/2} \\ e^{i\theta/2} & 0 & e^{-i\theta/2} \\ e^{-i\theta/2} & e^{i\theta/2} & 0 \end{pmatrix}.
+\]
+Direct matrix multiplication verifies that $(B B^*)_{jj} = \frac{1}{2}(1 + 1) = 1$ and $(B B^*)_{12} = (B B^*)_{23} = (B B^*)_{31} = \frac{1}{2} e^{i\theta}$, so the columns $\ket{b_1}, \ket{b_2}, \ket{b_3} \in \C^3$ of $B(\theta)^*$ have the exact Gram matrix $G_{1/4}(\theta)$ of $\{\ket{\phi_j}\}$ at $x = \frac{1}{4}$. For general $x \in [0, \frac{1}{4}]$, set $\lambda := 2\sqrt{x} \in [0,1]$, let $\{\ket{e_j}\}_{j=1}^3$ and $\{\ket{f_j}\}_{j=1}^3$ be the standard orthonormal bases of two copies of $\C^3$, and define the unit vectors
+\[
+  \ket{\tilde{b}_j} \;:=\; \sqrt{\lambda}\,\ket{b_j} \oplus \sqrt{1 - \lambda}\,\ket{f_j} \;\in\; \C^3 \oplus \C^3.
+\]
+Their Gram matrix is $\lambda G_{1/4}(\theta) + (1-\lambda) I_3$, whose off-diagonal cyclic entries are $\frac{\lambda}{2}e^{i\theta} = \sqrt{x}\,e^{i\theta}$—identical to the Gram matrix of $\{\ket{\phi_1}, \ket{\phi_2}, \ket{\phi_3}\}$. Hence there exists an isometry $V : \operatorname{span}\{\ket{\phi_j}\} \to \C^3 \oplus \C^3$ mapping $\ket{\phi_j} \mapsto \ket{\tilde{b}_j}$. Setting $\widetilde{E}_j := \ketbra{e_j}{e_j} \oplus \ketbra{f_{j+1 \bmod 3}}{f_{j+1 \bmod 3}}$ and pulling back $E_j := V^* \widetilde{E}_j V$ (extending arbitrarily on $\operatorname{span}\{\ket{\phi_j}\}^\perp$) produces a POVM with $E_j \succeq 0$, $\sum_{j=1}^3 E_j = I$, and
+\[
+  \bra{\phi_j} E_j \ket{\phi_j} \;=\; \lambda |\braket{e_j}{b_j}|^2 + (1-\lambda) |\braket{f_{j+1 \bmod 3}}{f_j}|^2 \;=\; \lambda |B(\theta)_{jj}|^2 + 0 \;=\; 0.
+\]
+
+\textbf{(c)} On $\C^2$, any $E_j \succeq 0$ with $\bra{\phi_j} E_j \ket{\phi_j} = 0$ must have the form $E_j = w_j \ketbra{\phi_j^\perp}{\phi_j^\perp} = \frac{w_j}{2}(I_2 - \vec{v}_j\cdot\vec{\sigma})$ with $w_j \ge 0$. Hence $\sum_{j=1}^3 E_j = I_2$ holds if and only if $\sum_{j=1}^3 w_j = 2$ and $\sum_{j=1}^3 (w_j/2)\vec{v}_j = 0$, which is precisely $0 \in \conv\{\vec{v}_1, \vec{v}_2, \vec{v}_3\}$.
+\end{proof}
+
+\section{Theorem 1: The \texorpdfstring{$15^\circ$}{15-Degree} Pauli Entanglement Gap, Global Minimum Concurrence, and \texorpdfstring{$T$}{T}-Magic Landau \texorpdfstring{$\Z_3$}{Z3} Symmetry Breaking}
+\label{sec:thm1}
+
+Fix $\alpha \in [0, \pi/2]$ and consider the three-axis Pauli unitary channel triple
+\begin{equation}
+\label{eq:pauli-triple}
+  U_1(\alpha) = e^{i\alpha X} = c I_2 + i s X, \qquad
+  U_2(\alpha) = e^{i\alpha Y} = c I_2 + i s Y, \qquad
+  U_3(\alpha) = e^{i\alpha Z} = c I_2 + i s Z,
+\end{equation}
+where $c := \cos\alpha$, $s := \sin\alpha$, and $X, Y, Z$ are the Pauli matrices. For any bipartite pure probe $\ket{\Psi}_{AB} \in \C^2 \otimes \calH_B$ with reduced qubit state $\rho_A = \frac{1}{2}(I_2 + \vec{r}\cdot\vec{\sigma})$ ($\vec{r} = (r_x, r_y, r_z) \in \R^3$, $R = \|\vec{r}\|_2 = \sqrt{1 - C^2}$), write $\ket{\Psi_a} := (U_a(\alpha) \otimes I_B)\ket{\Psi}_{AB}$ and $x_{ab} := |\braket{\Psi_a}{\Psi_b}|^2 = |\Tr(\rho_A U_a^* U_b)|^2$.
+
+\begin{lemma}[Exact Quaternion Overlap Identities and Circulant--Chebyshev Factorization]
+\label{lem:chebyshev}
+For every $\alpha \in [0, \pi/2]$ and every $\vec{r} = (r_x, r_y, r_z) \in \R^3$ with $\|\vec{r}\|_2 = R \le 1$, define
+\begin{equation}
+\label{eq:u-coords}
+  u_1 := cs(r_y - r_x) + s^2 r_z, \qquad u_2 := cs(r_z - r_y) + s^2 r_x, \qquad u_3 := cs(r_x - r_z) + s^2 r_y.
+\end{equation}
+Then:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item The pairwise squared overlaps are $x_{12} = c^4 + u_1^2$, $x_{23} = c^4 + u_2^2$, $x_{31} = c^4 + u_3^2$, and the cyclic cross-terms vanish identically:
+  \begin{equation}
+  \label{eq:sum-overlaps}
+    x_{12} + x_{23} + x_{31} \;=\; 3 c^4 + s^4 R^2 + c^2 s^2 \bigl((r_y - r_x)^2 + (r_z - r_y)^2 + (r_x - r_z)^2\bigr).
+  \end{equation}
+  \item Decompose $\vec{r}$ relative to the $\Z_3$-invariant $T$-magic unit vector $\vec{e}_0 := \frac{1}{\sqrt{3}}(1,1,1)$ as $\vec{r} = R\cos\theta\,\vec{e}_0 + R\sin\theta\,\vec{e}_\perp$ ($\vec{e}_\perp \perp \vec{e}_0$, $\|\vec{e}_\perp\|_2 = 1$), and set $q := \sin^2\theta \in [0,1]$,
+  \[
+    A := \frac{s^2}{\sqrt{3}} R\cos\theta, \qquad b := R\sqrt{\frac{2}{3} s^2(1 + 2c^2)\, q}.
+  \]
+  Then there exists an angle $\phi \in [0, 2\pi)$ such that $u_j = A + b\cos(\phi + \frac{2\pi j}{3})$ ($j = 1,2,3$), giving
+  \begin{align}
+    x_{12} + x_{23} + x_{31} &\;=\; 3c^4 + 3A^2 + \tfrac{3}{2} b^2, \label{eq:cheb-sum} \\
+    x_{12} x_{23} x_{31} &\;=\; \Bigl(K + \tfrac{1}{4} b^3 \cos(3\phi)\Bigr)^{\!2} + c^4 \Bigl(3A^2 - c^4 - \tfrac{3}{4} b^2\Bigr)^{\!2}, \label{eq:cheb-prod}
+  \end{align}
+  where $K := A(A^2 - 3c^4 - \tfrac{3}{4} b^2)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\textbf{(a)} Using $XY = iZ$, we expand $U_1^* U_2 = (c I - is X)(c I + is Y) = c^2 I + i(-cs X + cs Y + s^2 Z)$. Taking $\Tr(\rho_A U_1^* U_2)$ with $\Tr(\rho_A \sigma_a) = r_a$ yields $\braket{\Psi_1}{\Psi_2} = c^2 + i u_1$, so $x_{12} = c^4 + u_1^2$; cyclic permutation yields $x_{23} = c^4 + u_2^2$ and $x_{31} = c^4 + u_3^2$. Summing $u_1^2 + u_2^2 + u_3^2$, the coefficient of $2 c s^3$ is $(r_y - r_x)r_z + (r_z - r_y)r_x + (r_x - r_z)r_y \equiv 0$, proving \eqref{eq:sum-overlaps}.
+
+\textbf{(b)} Reordering $(u_2, u_3, u_1)^T = M \vec{r}$ exhibits the normal circulant matrix
+\[
+  M \;=\; \begin{pmatrix} s^2 & -cs & cs \\ cs & s^2 & -cs \\ -cs & cs & s^2 \end{pmatrix}.
+\]
+Its eigenvalue on $\vec{e}_0$ is $s^2$, and on $\vec{e}_0^\perp$ its complex eigenvalues are $s^2 \pm i\sqrt{3}\,cs$, both of squared modulus $s^4 + 3c^2 s^2 = s^2(s^2 + 3c^2) = s^2(1 + 2c^2)$. Hence $M$ preserves $\vec{e}_0$ with factor $s^2$ and acts on $\vec{e}_0^\perp$ as a scaled rotation of factor $\sqrt{s^2(1 + 2c^2)}$. Consequently the mean of $(u_1, u_2, u_3)$ is $A = \frac{s^2}{\sqrt{3}}R\cos\theta$, and the centered vector $(d_1, d_2, d_3) := (u_1 - A, u_2 - A, u_3 - A) \in \vec{e}_0^\perp$ has squared norm $\|d\|_2^2 = s^2(1 + 2c^2) R^2 q = \frac{3}{2} b^2$. Every vector $d \in \vec{e}_0^\perp$ of norm $\sqrt{\frac{3}{2}}\,b$ admits the parameterization $d_j = b\cos(\phi + \frac{2\pi j}{3})$ ($j=1,2,3$), whose elementary symmetric polynomials satisfy $\sum d_j = 0$, $\sum_{j<k} d_j d_k = -\frac{3}{4} b^2$, and $d_1 d_2 d_3 = \frac{1}{4} b^3 \cos(3\phi)$. Equation \eqref{eq:cheb-sum} follows immediately from $\sum u_j^2 = 3A^2 + \|d\|_2^2$. For \eqref{eq:cheb-prod}, factor $c^4 + u_j^2 = (u_j + i c^2)(u_j - i c^2)$ and expand the cubic in $z := A + i c^2$:
+\[
+  \prod_{j=1}^3 (z + d_j) \;=\; z^3 - \tfrac{3}{4} b^2 z + \tfrac{1}{4} b^3 \cos(3\phi) \;=\; \Bigl(K + \tfrac{1}{4} b^3 \cos(3\phi)\Bigr) + i c^2\Bigl(3A^2 - c^4 - \tfrac{3}{4} b^2\Bigr).
+\]
+Taking the squared modulus of both sides proves \eqref{eq:cheb-prod}.
+\end{proof}
+
+\begin{theorem}[Exact $15^\circ$ Entanglement Gap, Global Concurrence Law, and Landau $\Z_3$ Transition]
+\label{thm:pauli-gap}
+For the Pauli unitary triple $\{U_1(\alpha), U_2(\alpha), U_3(\alpha)\} \subset SU(2)$ of \eqref{eq:pauli-triple} with $\alpha \in [0, \pi/2]$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Impossible regime ($\alpha < \pi/4$):} For $\alpha \in [0, \pi/4)$, $\{U_a(\alpha)\}$ is not $1$-antidistinguishable for any bipartite probe $\rho_{AB}$ of any dimension.
+  \item \textbf{Exact concurrence law and $15^\circ$ entanglement gap ($\alpha \in [\pi/4, \pi/3]$):} A bipartite pure probe $\ket{\Psi}_{AB}$ with concurrence $C \in [0,1]$ $1$-antidistinguishes $\{U_a(\alpha)\}$ if and only if
+  \begin{equation}
+  \label{eq:cmin}
+    C \;\ge\; C_{\min}(\alpha) \;:=\; \sqrt{1 - \frac{3\bigl(\tfrac{1}{4} - \cos^4\alpha\bigr)}{\sin^4\alpha}}.
+  \end{equation}
+  In particular, $C_{\min}(\pi/4) = 1$, $C_{\min}(\pi/3) = 0$, and on the entire $15^\circ$ interval $\alpha \in [\pi/4, \pi/3)$ entanglement assistance achieves zero-error exclusion whereas every unassisted probe (pure or mixed $\rho \in \calD(\C^2)$) strictly fails.
+  \item \textbf{Uniqueness at the antipodal $T$-magic states and Landau-type $\Z_3$ transition:} For every $\alpha \in (\pi/4, \pi/3]$, equality $C = C_{\min}(\alpha)$ is achieved if and only if the reduced Bloch vector equals one of the two antipodal $\Z_3$-invariant $T$-magic axes $\vec{r}_\pm = \pm\frac{R_{\mathrm{sym}}(\alpha)}{\sqrt{3}}(1,1,1)$ where $R_{\mathrm{sym}}(\alpha) := \sqrt{1 - C_{\min}(\alpha)^2}$ (while all eight $T$-magic cube vertices $\pm\frac{1}{\sqrt{3}}(\pm 1, \pm 1, \pm 1)$ arise as unique minimizers across the four relative sign classes $\{e^{i\epsilon_a \alpha \sigma_a}\}$). Along the critical sphere $\|\vec{r}\|_2 = R_{\mathrm{sym}}(\alpha)$, the Caves--Fuchs--Schack excess functional $F(\vec{r}) := 4 x_{12} x_{23} x_{31} - (1 - x_{12} - x_{23} - x_{31})^2$ satisfies
+  \begin{equation}
+  \label{eq:landau-hessian}
+    \left.\frac{\partial F}{\partial q}\right|_{q=0} \;=\; \frac{3(1 - 4\cos^4\alpha)(4\cos^2\alpha - 1)(4\cos^4\alpha + 3\cos^2\alpha + 2)}{16\sin^2\alpha},
+  \end{equation}
+  which is strictly positive for $\alpha \in (\pi/4, \pi/3)$, vanishes at the critical angle $\alpha_c = \pi/3$, and flips sign for $\alpha \in (\pi/3, \pi/2]$, where the $T$-magic vectors lose coplanarity ($v_1 + v_2 + v_3 = (1 + 2\cos 2\alpha)\vec{r}_\pm \neq 0$) and unassisted probes spontaneously break $\Z_3$ symmetry onto the algebraic coplanarity locus $\det[R_x(2\alpha)\vec{r}, R_y(2\alpha)\vec{r}, R_z(2\alpha)\vec{r}] = 0$ with $0 \in \conv\{v_1, v_2, v_3\}$.
+  \item \textbf{Mixed-probe impossibility in $\C^2$:} Every rank-$2$ mixed unassisted probe $\rho \in \calD(\C^2)$ fails exact $k$-antidistinguishability ($k \ge 1$) for every finite unitary family in $U(2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first establish \textbf{(d)} (used to rule out mixed unassisted probes in \textbf{(b)}): if $\rho \in \calD(\C^2)$ has $\rank(\rho) = 2$, then $\rho \succ 0$ and therefore $U_i \rho U_i^* \succ 0$ for every unitary $U_i \in U(2)$. Any $E_T \succeq 0$ with $\Tr(E_T U_i \rho U_i^*) = 0$ for some $i \in T$ must vanish ($E_T = 0$), contradicting $\sum_T E_T = I_2$.
+
+\textbf{(a)} By Lemma~\ref{lem:chebyshev}(a), $x_{ab} = c^4 + u_c^2 \ge c^4$ for every probe $\ket{\Psi}_{AB}$. For $\alpha < \pi/4$, $c^4 > \frac{1}{4}$. On the region $s := x_{12} + x_{23} + x_{31} \le 1$, the Caves--Fuchs--Schack functional $G(x_{12}, x_{23}, x_{31}) := (1 - s)^2 - 4 x_{12} x_{23} x_{31}$ satisfies
+\begin{equation}
+\label{eq:radial-mono}
+  \frac{\partial G}{\partial x_{12}} \;=\; -2(1 - s) - 4 x_{23} x_{31} \;<\; 0 \qquad (s \le 1,\; x_{ab} > 0),
+\end{equation}
+and symmetrically for $x_{23}$ and $x_{31}$. Thus either $s > 1$ or $G(x_{12}, x_{23}, x_{31}) \le G(c^4, c^4, c^4) = (1 - 4c^4)(1 - c^4)^2 < 0$, violating Proposition~\ref{prop:cfs}(a). (Since any mixed bipartite probe $\rho_{AB}$ succeeds only if every pure state in its support succeeds, mixed bipartite probes fail as well.)
+
+\textbf{(b) and (c) Achievability:} Let $\alpha \in [\pi/4, \pi/3]$ and $C \ge C_{\min}(\alpha)$, so $R = \sqrt{1 - C^2} \le R_{\mathrm{sym}}(\alpha)$ where $R_{\mathrm{sym}}(\alpha)^2 = \frac{3(\frac{1}{4} - c^4)}{s^4}$. Choose a bipartite purification $\ket{\Psi}_{AB}$ of $\rho_A = \frac{1}{2}(I_2 + R \vec{e}_0 \cdot \vec{\sigma})$ (or $-\vec{e}_0$). By Lemma~\ref{lem:chebyshev}(a), $u_1 = u_2 = u_3 = \pm \frac{s^2}{\sqrt{3}} R$, so $\braket{\Psi_1}{\Psi_2} = \braket{\Psi_2}{\Psi_3} = \braket{\Psi_3}{\Psi_1} = c^2 \pm i\frac{s^2}{\sqrt{3}} R$ all share the same phase $\theta$ and squared modulus
+\[
+  x \;=\; c^4 + \frac{s^4}{3} R^2 \;\le\; c^4 + \frac{s^4}{3} R_{\mathrm{sym}}(\alpha)^2 \;=\; \frac{1}{4}.
+\]
+Proposition~\ref{prop:cfs}(b) yields an explicit $1$-antidistinguishing POVM.
+
+\textbf{(b) and (c) Global converse and uniqueness via exact Bernstein certification:} Suppose $C < C_{\min}(\alpha)$ (so $R > R_{\mathrm{sym}}(\alpha)$) or $C = C_{\min}(\alpha)$ with $q = \sin^2\theta > 0$ ($\vec{r} \notin \{\pm R_{\mathrm{sym}}\vec{e}_0\}$). By \eqref{eq:u-coords}, scaling $R \mapsto R'$ along any fixed unit direction $\hat{r}$ scales each $u_j^2$ monotonically by $(R'/R)^2$, so radial monotonicity \eqref{eq:radial-mono} reduces global impossibility for all $R > R_{\mathrm{sym}}(\alpha)$ and uniqueness at $R = R_{\mathrm{sym}}(\alpha)$ to proving that on the critical sphere $R = R_{\mathrm{sym}}(\alpha)$, whenever $q > 0$ and $s \le 1$, we have $F(\vec{r}) = 4 x_{12} x_{23} x_{31} - (1 - s)^2 > 0$.
+
+Set $c_2 := \cos^2\alpha \in [\frac{1}{4}, \frac{1}{2}]$, $t_0 := \frac{1}{4} - c_2^2 \in [0, \frac{3}{16}]$, and $\kappa := \frac{1 + 2c_2}{1 - c_2} \in [2, 4]$. Substituting $R^2 = R_{\mathrm{sym}}^2 = 3 t_0 / (1 - c_2)^2$ into Lemma~\ref{lem:chebyshev}(b) gives $A^2 = t_0(1 - q)$, $b^2 = 2\kappa t_0 q$, and
+\[
+  1 - s \;=\; \frac{1}{4} - 3 t_0 (\kappa - 1) q \;=\; \frac{1}{4} - \frac{9 c_2 t_0}{1 - c_2}\, q.
+\]
+Hence $s \le 1$ restricts $q$ to the interval $0 \le q \le \min\bigl(1, q_{\max}(c_2)\bigr)$ where $q_{\max}(c_2) := \frac{1 - c_2}{36 c_2 t_0}$. By symmetry under $\vec{r} \mapsto -\vec{r}$ we may assume $A \ge 0$. Because $c_2 \ge \frac{1}{4}$ implies $A^2 \le t_0 = \frac{1}{4} - c_2^2 \le 3 c_2^2$, we have $K = A(A^2 - 3c_2^2 - \frac{3}{4}b^2) \le 0$ everywhere. Minimizing \eqref{eq:cheb-prod} over $\cos(3\phi) \in [-1, 1]$ yields the exact azimuthal minimum
+\[
+  F_{\min}(c_2, q) \;=\; 4\bigl(\max(0, |K| - \tfrac{1}{4}b^3)\bigr)^2 + F_{\mathrm{drop}}(c_2, q),
+\]
+where $F_{\mathrm{drop}}(c_2, q) := 4 c_2^2(3A^2 - c_2^2 - \frac{3}{4}b^2)^2 - (1 - s)^2$. Observe that whenever $|K| \ge \frac{1}{4} b^3$ (i.e., $K_{\mathrm{gap}} := K^2 - \frac{1}{16}b^6 \ge 0$), we have $F_{\min}(c_2, q) = Q(c_2, q) - 2|K| b^3$ where
+\[
+  Q(c_2, q) \;:=\; 4\Bigl(K^2 + \tfrac{1}{16}b^6 + c_2^2\bigl(3A^2 - c_2^2 - \tfrac{3}{4}b^2\bigr)^2\Bigr) - (1 - s)^2
+\]
+is a pure rational function of $(c_2, q)$ vanishing at $q = 0$, with exact derivative \eqref{eq:landau-hessian} at $q = 0$; therefore $F_{\min} > 0$ follows from $Q > 0$ and $D := Q^2 - 4 K^2 b^6 > 0$. We verify this globally in three exhaustive exact regions:
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Critical endpoint $c_2 = \frac{1}{4}$ ($\alpha = \pi/3$, $R_{\mathrm{sym}} = 1$):} Here $t_0 = \frac{3}{16}$, $\kappa = 2$, $3A^2 - c_2^2 - \frac{3}{4}b^2 = \frac{1}{2} - \frac{9}{8}q = 2(1 - s)$, so $F_{\mathrm{drop}}(\frac{1}{4}, q) \equiv 0$ identically for all $q$. Moreover $|K| = \frac{3\sqrt{3}}{16} q\sqrt{1 - q}$ while $\frac{1}{4}b^3 = \frac{3\sqrt{3}}{32} q^{3/2}$. Because $s \le 1$ forces $q \le q_{\max}(\frac{1}{4}) = \frac{4}{9} < \frac{4}{5}$, we obtain $2\sqrt{1 - q} > \sqrt{q}$, hence $|K| - \frac{1}{4}b^3 > 0$ and $F_{\min}(\frac{1}{4}, q) = 4(|K| - \frac{1}{4}b^3)^2 > 0$ for every $q \in (0, \frac{4}{9}]$.
+  \item \emph{Box~A ($c_2 \in [\frac{1}{4}, \frac{9}{20}]$, $q = v\cdot q_{\max}(c_2)$, $v \in [0, 1]$):} Parameterizing $c_2 = \frac{1}{4} + \frac{1}{5}u$ ($u \in [0,1]$) simplifies $1 - s = \frac{1 - v}{4}$ identically. Clearing the strictly positive denominator $D_q = 36 c_2 t_0$, the exact rational bivariate Bernstein expansions on $[0,1]^2$ of $\mathrm{num}(K_{\mathrm{gap}})$ (bidegree $(15, 3)$, 64 coefficients), $\mathrm{num}(Q/v)$ (bidegree $(11, 2)$, 36 coefficients), and $\mathrm{num}(D/v^2)$ (bidegree $(24, 4)$, 125 coefficients) have \emph{zero negative coefficients} and are strictly positive in the interior (verified exactly in $\Q$ by Check~\texttt{C06} of \texttt{verify\_channel\_entanglement\_exclusion.py}). Since $c_2 = \frac{1}{4}$ is already proved strictly positive above, $F_{\min}(c_2, q) > 0$ for all $(c_2, q)$ in Box~A with $q > 0$.
+  \item \emph{Box~B ($c_2 \in [\frac{9}{20}, \frac{1}{2})$, $q \in [0, 1]$):} Writing $c_2 = \frac{1}{2} - \frac{1}{20}w$ ($w \in (0, 1]$) and factoring out boundary zeros $w = 10(1 - 2c_2) > 0$ and $q > 0$, the exact rational bivariate Bernstein expansions on $[0,1]^2$ of $\mathrm{num}(Q/(wq))$ (bidegree $(8, 2)$, 27 coefficients), $\mathrm{num}(D/(w^2 q^2))$ (bidegree $(16, 4)$, 85 coefficients), $\mathrm{num}(K_{\mathrm{gap}}/w)$ on Sub-box~B1 ($q \in [0, \frac{1}{2}]$, bidegree $(8, 3)$, 36 coefficients), and $\mathrm{num}(F_{\mathrm{drop}}/w)$ on Sub-box~B2 ($q \in [\frac{1}{2}, 1]$, bidegree $(8, 1)$, 18 coefficients) all have \emph{zero negative coefficients} and strict interior positivity (Check~\texttt{C07}). On Sub-box~B1, $K_{\mathrm{gap}} \ge 0$, $Q > 0$, and $D > 0$ force $F_{\min} = Q - 2|K|b^3 > 0$; on Sub-box~B2, $F_{\min} \ge F_{\mathrm{drop}} > 0$ directly.
+\end{itemize}
+All $64+36+125+27+85+36+18 = 391$ exact rational Bernstein coefficients are non-negative, completing the global proof of \textbf{(b)} and uniqueness in \textbf{(c)}.
+
+Finally, at $\alpha \in (\pi/3, \pi/2]$ with pure unassisted probes ($R = 1$), each $U_a(\alpha)$ acts on the Bloch vector $\vec{r} \in S^2$ by rotation $R_a(2\alpha)$ around axis $a \in \{x,y,z\}$. For $\vec{r}_\pm = \pm\vec{e}_0$, direct evaluation gives $(R_x(2\alpha) + R_y(2\alpha) + R_z(2\alpha))\vec{e}_0 = (1 + 2\cos 2\alpha)\vec{e}_0$, which vanishes at $\alpha_c = \pi/3$ ($\cos 2\alpha = -\frac{1}{2}$) and is strictly nonzero for $\alpha \in (\pi/3, \pi/2]$ ($1 + 2\cos 2\alpha < 0$), so $0 \notin \conv\{R_x\vec{e}_0, R_y\vec{e}_0, R_z\vec{e}_0\}$ and by Proposition~\ref{prop:cfs}(c) the $\Z_3$-symmetric states fail while unassisted solutions lie on the broken-symmetry coplanarity locus $\det[R_x(2\alpha)\vec{r}, R_y(2\alpha)\vec{r}, R_z(2\alpha)\vec{r}] = 0$ (e.g., at $\alpha = \pi/2$, any coordinate-plane equator $\vec{r} = (u, u, 0)$ satisfies $R_x(\pi)\vec{r} + R_y(\pi)\vec{r} = 0$).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_entanglement_gap_and_concurrence.png}
+  \caption{\textbf{Exact $15^\circ$ entanglement gap and Landau $\Z_3$ transition (Theorem~\ref{thm:pauli-gap}).}
+  \emph{(a)} Phase diagram in $(\alpha, C)$ for the Pauli unitary triple $\{e^{i\alpha X}, e^{i\alpha Y}, e^{i\alpha Z}\}$ showing the exact minimum concurrence law $C_{\min}(\alpha)$ across $[\pi/4, \pi/3]$, certified globally by 391 exact rational Bernstein coefficients.
+  \emph{(b)} Sign flip of the Landau cubic $P(\cos^2\alpha) = (\cos^2\alpha - \frac{1}{4})(4\cos^4\alpha + 3\cos^2\alpha + 2)$ at $\alpha_c = \pi/3$ and the spontaneous $\Z_3$ symmetry-breaking unassisted Bloch branch $(r_x = r_y, r_z)$ on $(\pi/3, \pi/2]$.}
+  \label{fig:1}
+\end{figure}
+
+\section{Theorem 2: Commuting-Channel Collapse}
+\label{sec:thm2}
+
+Theorem~\ref{thm:pauli-gap} exhibits a sharp $15^\circ$ entanglement separation for the non-commuting Pauli rotations $\{e^{i\alpha X}, e^{i\alpha Y}, e^{i\alpha Z}\}$. Our second theorem proves that non-commutativity is strictly indispensable for \emph{any} entanglement advantage in unitary channel $k$-antidistinguishability.
+
+\begin{theorem}[Commuting-Channel Collapse]
+\label{thm:commuting}
+Let $\calU = \{U_1, \dots, U_n\} \subset U(d)$ be any family of pairwise commuting unitary operators ($[U_i, U_j] = 0$ for all $i,j \in [n]$), and let $k \in \{1, \dots, n-1\}$. Then $\calU$ is entanglement-assisted exact $k$-antidistinguishable (with an arbitrary pure or mixed bipartite probe $\rho_{AB} \in \calD(\C^d \otimes \calH_B)$) if and only if $\calU$ is unassisted exact $k$-antidistinguishable with a single pure probe $\ket{\psi} \in \C^d$.
+\end{theorem}
+
+\begin{proof}
+The ``if'' direction is immediate by adjoining a decoupled ancilla. Conversely, suppose a bipartite probe $\rho_{AB}$ achieves exact $k$-antidistinguishability for $\calU$. Choosing any pure eigenstate $\ket{\Psi}_{AB}$ in the support of $\rho_{AB}$ preserves exact $k$-antidistinguishability, because $\Tr(E_T(U_i\otimes I_B)\rho_{AB}(U_i^*\otimes I_B)) = 0$ implies $\bra{\Psi}(U_i^*\otimes I_B)E_T(U_i\otimes I_B)\ket{\Psi} = 0$.
+
+Since the $U_i$ are pairwise commuting normal operators on $\C^d$, they are simultaneously diagonalizable in an orthonormal eigenbasis $\{\ket{v_1}, \dots, \ket{v_d}\}$ of $\C^d$: $U_i = \sum_{a=1}^d e^{i\theta_i(a)} \ketbra{v_a}{v_a}$ for real phases $\theta_i(a)$. Let $\rho_A := \Tr_B(\ketbra{\Psi}{\Psi})$ and define the probability distribution $p_a := \bra{v_a}\rho_A\ket{v_a} \ge 0$ ($\sum_{a=1}^d p_a = 1$) and the unassisted pure probe $\ket{\psi} := \sum_{a=1}^d \sqrt{p_a}\ket{v_a} \in \C^d$. For every pair $i, j \in [n]$,
+\begin{align*}
+  \bra{\Psi}(U_i^* U_j \otimes I_B)\ket{\Psi}
+  &\;=\; \Tr\!\left(\rho_A U_i^* U_j\right)
+   \;=\; \sum_{a=1}^d e^{i(\theta_j(a) - \theta_i(a))} \bra{v_a}\rho_A\ket{v_a} \\
+  &\;=\; \sum_{a=1}^d p_a\, e^{i(\theta_j(a) - \theta_i(a))}
+   \;=\; \bra{\psi} U_i^* U_j \ket{\psi}.
+\end{align*}
+Hence the $n$ entangled output states $\ket{\Psi_i} = (U_i \otimes I_B)\ket{\Psi}$ and the $n$ unassisted output states $\ket{\phi_i} = U_i \ket{\psi}$ have \emph{identical} $n \times n$ Gram matrices. Therefore there exists a linear isometry $W : \operatorname{span}\{\ket{\phi_i}\} \to \operatorname{span}\{\ket{\Psi_i}\}$ with $W \ket{\phi_i} = \ket{\Psi_i}$ for all $i \in [n]$. Pulling back any $k$-exclusion POVM $\{E_T\}$ on $\C^d \otimes \calH_B$ via $F_T := W^* E_T W$ (and distributing the orthogonal complement projector $I_d - P_{\operatorname{span}\{\ket{\phi_i}\}}$ arbitrarily across $\{F_T\}$) yields an unassisted $k$-exclusion POVM on $\C^d$ with $\bra{\phi_i} F_T \ket{\phi_i} = \bra{\Psi_i} E_T \ket{\Psi_i} = 0$ for all $i \in T$.
+\end{proof}
+
+\section{Theorem 3: Universal Conditional Min-Entropy Ceiling and Quantized Weyl--Heisenberg Staircases}
+\label{sec:thm3}
+
+We now pass from $n = 3$ qubits to arbitrary dimension $d$, arbitrary channel count $n$, arbitrary exclusion multiplicity $k$, and arbitrary \emph{unital} quantum channels. Recall that the quantum conditional min-entropy \cite{KonigRennerSchaffner2009} of a bipartite state $\rho_{AB} \in \calD(\C^d \otimes \calH_B)$ is defined by
+\begin{equation}
+\label{eq:hmin-def}
+  2^{-H_{\min}(A|B)_\rho} \;:=\; \inf\bigl\{\lambda > 0 : \exists\,\sigma_B \in \calD(\calH_B)\ \text{such that}\ \rho_{AB} \preceq \lambda(I_A \otimes \sigma_B)\bigr\}.
+\end{equation}
+For any separable (including unassisted) state $\rho_{AB}$, $H_{\min}(A|B)_\rho \ge 0$ (so $2^{-H_{\min}(A|B)_\rho} \le 1$); for a pure state $\ket{\Psi}_{AB}$ with Schmidt coefficients $\lambda_1, \dots, \lambda_r > 0$, one has $2^{-H_{\min}(A|B)_\rho} = \bigl(\sum_{a=1}^r \sqrt{\lambda_a}\bigr)^2 \le r \le d$ \cite{KonigRennerSchaffner2009}, with equality $2^{-H_{\min}} = r$ when all $r$ Schmidt coefficients equal $1/r$.
+
+\begin{theorem}[Universal Unital Conditional Min-Entropy Ceiling and Weyl--Heisenberg Staircase]
+\label{thm:min-entropy}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Universal unital channel ceiling:} Let $\mathcal{F} = \{\Phi_1, \dots, \Phi_n\}$ be any $n$ unital CPTP maps on $\calB(\C^d)$ ($\Phi_i(I_d) = I_d$), and let $\rho_{AB} \in \calD(\C^d \otimes \calH_B)$ be any bipartite probe state (pure or mixed, arbitrary $\calH_B$). If $\mathcal{F}$ is exact $k$-antidistinguishable using probe $\rho_{AB}$, then
+  \begin{equation}
+  \label{eq:min-entropy-ceiling}
+    k \;\le\; n\!\left(1 - \frac{2^{H_{\min}(A|B)_\rho}}{d}\right),
+    \qquad\text{equivalently}\qquad
+    -H_{\min}(A|B)_\rho \;\ge\; \log_2\!\frac{n}{d(n - k)}.
+  \end{equation}
+  For arbitrary (possibly non-unital) CPTP maps with $M := \max_{i \in [n]} \|\Phi_i(I_d)\|_{\op}$, the ceiling relaxes to $k \le n\bigl(1 - 2^{H_{\min}(A|B)_\rho}/(M d)\bigr)$. For unital channels, every exact $k$-exclusion protocol with $k > n(1 - 1/d)$ certifies genuine entanglement ($H_{\min}(A|B)_\rho < 0$).
+
+  \item \textbf{Exact quantized Schmidt-rank staircase for Weyl--Heisenberg unitaries:} Let $\mathcal{W}_d = \{X^a Z^b : a, b \in \Z_d\} \subset U(d)$ be the $n = d^2$ Weyl--Heisenberg unitaries (where $X\ket{j} = \ket{j+1 \bmod d}$ and $Z\ket{j} = e^{2\pi i j/d}\ket{j}$). For every divisor $r \mid d$, the Schmidt-rank-$r$ maximally coherent sublattice probe
+  \begin{equation}
+  \label{eq:sublattice-probe}
+    \ket{\Psi_r} \;:=\; \frac{1}{\sqrt{r}} \sum_{t=0}^{r-1} \ket{t\,(d/r)}_A \otimes \ket{t}_B \;\in\; \C^d \otimes \C^r
+  \end{equation}
+  has $2^{-H_{\min}(A|B)_{\Psi_r}} = r$ and achieves exact $k$-antidistinguishability of $\mathcal{W}_d$ with
+  \begin{equation}
+  \label{eq:staircase}
+    k_{\max}(r) \;=\; d^2 - \frac{d}{r},
+  \end{equation}
+  saturating \eqref{eq:min-entropy-ceiling} with exact equality at every divisor $r \mid d$. In particular, the unassisted ceiling is $k_{\max}^{\mathrm{un}} = k_{\max}(1) = d^2 - d$, the maximally entangled ceiling is $k_{\max}^{\mathrm{EA}} = k_{\max}(d) = d^2 - 1$, and entanglement yields an exact additive separation of $d - 1$ simultaneously excluded channels.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Let $\{E_T\}_{T \in \binom{[n]}{k}}$ be an exact $k$-exclusion POVM for $\rho_i = (\Phi_i \otimes \id_B)(\rho_{AB})$, so $\Tr(E_T \rho_i) = 0$ for all $i \in T$. Let $\lambda > 0$ and $\sigma_B \in \calD(\calH_B)$ satisfy $\rho_{AB} \preceq \lambda(I_A \otimes \sigma_B)$. Because $\Phi_i \otimes \id_B$ is completely positive and $\Phi_i(I_A) \preceq M I_A$ (with $M = 1$ in the unital case),
+\[
+  \rho_i \;=\; (\Phi_i \otimes \id_B)(\rho_{AB}) \;\preceq\; \lambda(\Phi_i(I_A) \otimes \sigma_B) \;\preceq\; \lambda M (I_A \otimes \sigma_B) \qquad \forall\, i \in [n].
+\]
+Evaluate the double sum $S := \sum_{T \in \binom{[n]}{k}} \sum_{i=1}^n \Tr(E_T \rho_i)$ in two ways. First, using $\sum_T E_T = I_{AB}$ and $\Tr(\rho_i) = 1$, we have the exact identity $S = \sum_{i=1}^n \Tr(\rho_i) = n$. Second, since $\Tr(E_T \rho_i) = 0$ for the $k$ indices $i \in T$ and $\Tr(E_T \rho_i) \le \lambda M \Tr(E_T(I_A \otimes \sigma_B))$ for the remaining $n - k$ indices $i \notin T$,
+\begin{align*}
+  n \;=\; \sum_{T \in \binom{[n]}{k}} \sum_{i \notin T} \Tr(E_T \rho_i)
+  &\;\le\; (n - k)\lambda M \sum_{T \in \binom{[n]}{k}} \Tr\bigl(E_T(I_A \otimes \sigma_B)\bigr) \\
+  &\;=\; (n - k)\lambda M \Tr(I_A \otimes \sigma_B)
+   \;=\; (n - k)\lambda M d.
+\end{align*}
+Taking the infimum over all feasible $(\lambda, \sigma_B)$ replaces $\lambda$ by $2^{-H_{\min}(A|B)_\rho}$ and gives $n \le (n - k) M d\, 2^{-H_{\min}(A|B)_\rho}$. Rearranging yields \eqref{eq:min-entropy-ceiling}.
+
+\textbf{(b)} Let $m := d / r \in \N$ and $\omega := e^{2\pi i / d}$. Acting with $(X^a Z^b \otimes I_r)$ on $\ket{\Psi_r}$ in \eqref{eq:sublattice-probe} gives
+\[
+  \ket{\Psi_{a,b}} \;:=\; (X^a Z^b \otimes I_r)\ket{\Psi_r} \;=\; \frac{1}{\sqrt{r}} \sum_{t=0}^{r-1} \omega^{b t m} \ket{(t m + a) \bmod d}_A \otimes \ket{t}_B.
+\]
+Since $\omega^m = e^{2\pi i / r}$ is a primitive $r$-th root of unity, $\ket{\Psi_{a,b}}$ depends only on $(a, b \bmod r) \in \Z_d \times \Z_r$, so each of the $dr$ distinct rays occurs with uniform multiplicity $m = d/r$. Compute the inner product between any two rays $(a, \beta)$ and $(a', \beta')$ ($\beta, \beta' \in \Z_r$):
+\[
+  \braket{\Psi_{a,\beta}}{\Psi_{a',\beta'}} \;=\; \frac{1}{r} \sum_{t=0}^{r-1} (\omega^m)^{(\beta' - \beta)t}\,\delta_{(tm + a) \equiv (tm + a') \pmod d} \;=\; \delta_{a, a'}\, \delta_{\beta, \beta'}.
+\]
+Thus the $dr$ distinct rays form a complete orthonormal basis $\{\ket{\chi_{a,\beta}}\}$ of $\C^d \otimes \C^r$. Measuring in this basis produces outcome $(a,\beta)$, which rules out with certainty all $d^2 - m = d^2 - d/r$ unitaries outside the $m$-element equivalence class $\{(a, b) : b \equiv \beta \pmod r\}$, saturating \eqref{eq:min-entropy-ceiling} since $n(1 - 1/(dr)) = d^2 - d/r$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_min_entropy_schmidt_staircase.png}
+  \caption{\textbf{Universal conditional min-entropy ceiling and Weyl--Heisenberg Schmidt-rank staircase (Theorem~\ref{thm:min-entropy}).}
+  \emph{(a)} Continuous unital ceiling $k/n \le 1 - 2^{H_{\min}(A|B)_\rho}/d$ across dimensions $d \in \{2,3,4,6\}$, saturated exactly at every divisor $r \mid d$ (circular markers) by the sublattice probe \eqref{eq:sublattice-probe}.
+  \emph{(b)} Quantitative entanglement witness $-H_{\min}(A|B)_\rho \ge \log_2\frac{n}{d(n-k)}$ across the super-classical exclusion window $k \in [d^2 - d, d^2 - 1]$.}
+  \label{fig:2}
+\end{figure}
+
+\section{Theorem 4: Observable-Algebra Pinching Channels, Universal No-Go, and Zanardi--Lewis Leakage Saturation}
+\label{sec:thm4}
+
+We now connect channel $k$-antidistinguishability with the algebraic leakage metric between quantum observable algebras recently introduced by Zanardi and Lewis \cite{ZanardiLewis2026}. Let $\calA \subset M_d(\C)$ be a finite-dimensional unital $*$-subalgebra, with commutant $\calA' = \{Y \in M_d(\C) : [Y, X] = 0\ \forall X \in \calA\}$ and compact unitary commutant group $\calU(\calA') = \calA' \cap U(d)$. The Hilbert--Schmidt orthogonal projection (conditional expectation or \emph{pinching channel}) $\calP_{\calA} : M_d(\C) \to \calA$ admits the exact Haar-twirl representation \cite{Watrous2018,ZanardiLewis2026}
+\begin{equation}
+\label{eq:haar-twirl}
+  \calP_{\calA}(X) \;=\; \int_{\calU(\calA')} U X U^*\, d\mu_{\calA'}(U),
+\end{equation}
+where $\mu_{\calA'}$ is normalized Haar measure on $\calU(\calA')$. Every $\calP_{\calA}$ is a unital, self-adjoint idempotent CPTP map ($\calP_{\calA}^2 = \calP_{\calA} = \calP_{\calA}^*$, $\calP_{\calA}(I_d) = I_d$). When $\calB = \operatorname{span}\{\ketbra{u_a}{u_a}\}_{a=1}^d$ is a maximal abelian subalgebra (MASA) associated with an orthonormal basis $\{\ket{u_a}\}_{a=1}^d$ of $\C^d$, $\calP_{\calB}(X) = \sum_{a=1}^d \ketbra{u_a}{u_a} X \ketbra{u_a}{u_a}$, and the squared Zanardi--Lewis algebraic leakage between two MASAs $\calB_1$ (basis $\{\ket{u_a}\}$) and $\calB_2$ (basis $\{\ket{v_b}\}$) is \cite{ZanardiLewis2026}
+\begin{equation}
+\label{eq:zl-leakage}
+  K(\calB_1, \calB_2) \;=\; 1 - \frac{1}{d}\sum_{a,b=1}^d |\braket{u_a}{v_b}|^4.
+\end{equation}
+
+\begin{theorem}[Observable-Algebra Pinches: Universal Exact-Exclusion No-Go and MUB Leakage Saturation]
+\label{thm:algebra-pinch}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Universal exact-exclusion no-go:} Let $\calA_1, \dots, \calA_n \subset M_d(\C)$ ($n \ge 2$) be any finite family of unital $*$-subalgebras. For every $k \in \{1, \dots, n-1\}$ and every bipartite probe state $\rho_{AB} \in \calD(\C^d \otimes \calH_B)$ (pure or mixed, arbitrary ancilla dimension), the pinching channel family $\{\calP_{\calA_1}, \dots, \calP_{\calA_n}\}$ is \emph{never} exact $k$-antidistinguishable: $p_{\mathrm{err}}^{(k)} > 0$ for every $k$-exclusion POVM.
+
+  \item \textbf{Exact Choi--Zanardi--Lewis leakage isometry:} For any two MASAs $\calB_1, \calB_2 \subset M_d(\C)$ with maximally entangled Choi states $\sigma_{\calB_i} := (\calP_{\calB_i} \otimes \id_d)(\ketbra{\Phi_d^+}{\Phi_d^+})$,
+  \begin{equation}
+  \label{eq:choi-isometry}
+    \Tr(\sigma_{\calB_1} \sigma_{\calB_2}) \;=\; \frac{1 - K(\calB_1, \calB_2)}{d},
+    \qquad
+    \|\sigma_{\calB_1} - \sigma_{\calB_2}\|_2^2 \;=\; \frac{2}{d}\,K(\calB_1, \calB_2).
+  \end{equation}
+
+  \item \textbf{Exact $k$-exclusion error floor and MUB saturation:} For any $n$ MASA pinching channels $\{\calP_{\calB_1}, \dots, \calP_{\calB_n}\}$ probed by $\ket{\Phi_d^+}$ and every $k \in \{1, \dots, n-1\}$, every $k$-exclusion POVM $\{E_T\}_{T \in \binom{[n]}{k}}$ obeys
+  \begin{equation}
+  \label{eq:pinch-floor}
+    p_{\mathrm{err}}^{(k)}\bigl(\{\calP_{\calB_i}\}; \ketbra{\Phi_d^+}{\Phi_d^+}, \{E_T\}\bigr) \;\ge\; \frac{k}{n d}.
+  \end{equation}
+  Moreover, whenever $n \le d + 1$ and the MASAs are pairwise mutually unbiased (i.e., $|\braket{u_a^{(i)}}{u_b^{(j)}}|^2 = 1/d$ for all $i \neq j$, attaining the maximal MASA leakage $K(\calB_i, \calB_j) = 1 - 1/d$), the lower bound \eqref{eq:pinch-floor} is \emph{attained with exact equality} for every $k \in \{1, \dots, n-1\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Suppose for contradiction that $\{E_T\}_{T \in \binom{[n]}{k}}$ achieves $p_{\mathrm{err}}^{(k)} = 0$ on a bipartite probe $\rho_{AB}$. Pick any pure state $\ket{\Psi}$ in the support of $\rho_{AB}$. For every $T \in \binom{[n]}{k}$, since $k \ge 1$ there exists $i \in T$, and exact exclusion requires
+\[
+  0 \;=\; \Tr\!\left(E_T (\calP_{\calA_i} \otimes \id_B)(\ketbra{\Psi}{\Psi})\right)
+  \;=\; \int_{\calU(\calA_i')} \bra{\Psi}(U^* \otimes I_B) E_T (U \otimes I_B)\ket{\Psi}\, d\mu_{\calA_i'}(U).
+\]
+Because the integrand is continuous and non-negative on the compact group $\calU(\calA_i')$ and normalized Haar measure has full support, the integrand vanishes at every $U \in \calU(\calA_i')$. Evaluating at the identity element $I_d \in \calU(\calA_i')$ yields $\bra{\Psi} E_T \ket{\Psi} = 0$ for \emph{every} $T \in \binom{[n]}{k}$. Summing over all $T$ gives $0 = \sum_T \bra{\Psi} E_T \ket{\Psi} = \bra{\Psi} I_{AB} \ket{\Psi} = 1$, a contradiction.
+
+\textbf{(b)} Writing $\ket{\Phi_d^+} = \frac{1}{\sqrt{d}}\sum_{a=1}^d \ket{u_a}\otimes\ket{\overline{u_a}}$ in any orthonormal basis $\{\ket{u_a}\}$ of $\C^d$ (where complex conjugation is taken in the computational basis), we obtain
+\begin{equation}
+\label{eq:masa-choi}
+  \sigma_{\calB_1} \;=\; \frac{1}{d} \sum_{a=1}^d \ketbra{u_a}{u_a} \otimes \ketbra{\overline{u_a}}{\overline{u_a}}.
+\end{equation}
+Notice that $\sigma_{\calB_1}$ is $\frac{1}{d}$ times a rank-$d$ orthogonal projector, so $\Tr(\sigma_{\calB_1}^2) = \frac{1}{d}$. For a second MASA $\calB_2$ with basis $\{\ket{v_b}\}$,
+\[
+  \Tr(\sigma_{\calB_1}\sigma_{\calB_2}) \;=\; \frac{1}{d^2}\sum_{a,b=1}^d |\braket{u_a}{v_b}|^2 |\braket{\overline{u_a}}{\overline{v_b}}|^2 \;=\; \frac{1}{d^2}\sum_{a,b=1}^d |\braket{u_a}{v_b}|^4 \;=\; \frac{1 - K(\calB_1, \calB_2)}{d},
+\]
+and $\|\sigma_{\calB_1} - \sigma_{\calB_2}\|_2^2 = \Tr(\sigma_{\calB_1}^2) + \Tr(\sigma_{\calB_2}^2) - 2\Tr(\sigma_{\calB_1}\sigma_{\calB_2}) = \frac{2}{d} - \frac{2(1 - K)}{d} = \frac{2}{d} K(\calB_1, \calB_2)$.
+
+\textbf{(c)} From \eqref{eq:masa-choi} and $\ket{\Phi_d^+} = \frac{1}{\sqrt{d}}\sum_a \ket{u_a}\otimes\ket{\overline{u_a}}$, direct evaluation gives $\sigma_{\calB_i}\ket{\Phi_d^+} = \frac{1}{d}\ket{\Phi_d^+}$ for every MASA $\calB_i$. Hence the operator $\Pi_i^0 := d\,\sigma_{\calB_i} - P_\Phi$ (where $P_\Phi := \ketbra{\Phi_d^+}{\Phi_d^+}$) is a rank-$(d-1)$ orthogonal projector supported on $\ket{\Phi_d^+}^\perp$, and $\sigma_{\calB_i} = \frac{1}{d}(P_\Phi + \Pi_i^0) \succeq \frac{1}{d} P_\Phi$. Consequently, for any $k$-exclusion POVM $\{E_T\}$,
+\[
+  p_{\mathrm{err}}^{(k)} \;=\; \frac{1}{n}\sum_{i=1}^n \sum_{T \ni i} \Tr(E_T \sigma_{\calB_i})
+  \;\ge\; \frac{1}{n d} \sum_{T \in \binom{[n]}{k}} \sum_{i \in T} \Tr(E_T P_\Phi)
+  \;=\; \frac{k}{n d} \Tr\!\left(\Bigl(\sum_T E_T\Bigr) P_\Phi\right)
+  \;=\; \frac{k}{n d}.
+\]
+Now suppose $\calB_1, \dots, \calB_n$ ($n \le d + 1$) are pairwise mutually unbiased ($K(\calB_i, \calB_j) = 1 - \frac{1}{d}$ for $i \neq j$). By \eqref{eq:choi-isometry},
+\[
+  \Tr(\Pi_i^0 \Pi_j^0) \;=\; d^2 \Tr(\sigma_{\calB_i}\sigma_{\calB_j}) - 1 \;=\; d(1 - K(\calB_i,\calB_j)) - 1 \;=\; d\cdot\frac{1}{d} - 1 \;=\; 0 \qquad (i \neq j).
+\]
+Because $\Pi_i^0, \Pi_j^0 \succeq 0$, this forces $\Pi_i^0 \Pi_j^0 = 0$: the $n$ rank-$(d-1)$ projectors are mutually orthogonal inside the $(d^2 - 1)$-dimensional space $\ket{\Phi_d^+}^\perp$ (note $n(d-1) \le (d+1)(d-1) = d^2 - 1$). Set $\Pi_{\mathrm{rest}} := I_{d^2} - P_\Phi - \sum_{j=1}^n \Pi_j^0 \succeq 0$ and define, for each $T \in \binom{[n]}{k}$,
+\[
+  E_T \;:=\; \frac{1}{\binom{n-1}{k}} \sum_{j \notin T} \Pi_j^0 + \frac{1}{\binom{n}{k}} (P_\Phi + \Pi_{\mathrm{rest}}).
+\]
+Each $E_T \succeq 0$. Since every $j \in [n]$ lies outside exactly $\binom{n-1}{k}$ subsets $T$ of size $k$, $\sum_T E_T = \sum_{j=1}^n \Pi_j^0 + P_\Phi + \Pi_{\mathrm{rest}} = I_{d^2}$. Finally, for every $i \in T$, $\Pi_i^0$ is absent from $\sum_{j \notin T}\Pi_j^0$ and orthogonal to $P_\Phi$ and $\Pi_{\mathrm{rest}}$, so $\Tr(E_T \sigma_{\calB_i}) = \frac{1}{\binom{n}{k}} \frac{1}{d}$. Because each $i \in [n]$ belongs to $\binom{n-1}{k-1}$ subsets $T$ of size $k$,
+\[
+  p_{\mathrm{err}}^{(k)} \;=\; \frac{1}{n} \cdot n \cdot \binom{n-1}{k-1} \cdot \frac{1}{\binom{n}{k}} \cdot \frac{1}{d} \;=\; \frac{k}{n d}. \qedhere
+\]
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_algebra_leakage_and_pinch_exclusion.png}
+  \caption{\textbf{Choi--Zanardi--Lewis leakage isometry and MUB MASA $k$-exclusion error floor (Theorem~\ref{thm:algebra-pinch}).}
+  \emph{(a)} Exact linear isometry $\|\sigma_{\calB_1} - \sigma_{\calB_2}\|_2^2 = \frac{2}{d}K(\calB_1,\calB_2)$ for $d \in \{2,3,4,5\}$, highlighting the MUB apex $K = 1 - 1/d$ and the $d=4$ factor-algebra MASA leakage band $[m_{\calA}, M_{\calA}] = [1/2, 3/4]$ \cite{ZanardiLewis2026}.
+  \emph{(b)} Universal pinch no-go error floor $p_{\mathrm{err}}^{(k)} = k/(nd)$ attained by $n = d + 1$ mutually unbiased MASAs, contrasted with exact zero-error exclusion for unitary Weyl--Heisenberg channels.}
+  \label{fig:3}
+\end{figure}
+
+\section{Formal and Computational Verification}
+\label{sec:verification}
+
+Every algebraic identity, rational Bernstein certificate, and combinatorial construction in Theorems~\ref{thm:pauli-gap}--\ref{thm:algebra-pinch} is verified across three independent layers (reproducible from our public MIT archive):
+{\emergencystretch=3em
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Standalone zero-import Lean~4.36.0 formalization:} 30 theorems (\texttt{t01}--\texttt{t30}) in {\small\texttt{lean/QuantumChannel\allowbreak EntanglementExclusion.lean}}, compiled under {\small\texttt{lean -DwarningAsError=true}} with zero external imports, zero unfinished-proof placeholders, and zero \texttt{Classical.choice} across all 30 \texttt{\#print axioms} checks.
+  \item \textbf{AST-audited zero-float exact-$\Q$ verifier:} 16 deterministic checks (\texttt{C01}--\texttt{C16}) in {\small\texttt{verify\_channel\_\allowbreak entanglement\_exclusion.py}} using solely Python's \texttt{fractions.Fraction} and \texttt{math.comb}, including exact rational evaluation of all 391 bivariate Bernstein coefficients (Table~\ref{tab:bernstein}), the Weyl--Heisenberg staircase for $d \in \{2,3,4,6,12\}$, and all MUB MASA $k$-exclusion POVMs for $d \in \{2,3,4,5\}$.
+  \item \textbf{Adversarial numerical \texttt{pytest} suite:} 35 tests in {\small\texttt{tests/test\_adversarial.py}} verifying random Bloch-sphere attack sweeps below $C_{\min}(\alpha)$, explicit rank-$2$ mixed-probe impossibility in $\C^2$, random commuting-unitary Gram-matrix collapse, non-unitary unital channel min-entropy operator inequalities, and explicit $d = 2, 3$ MUB MASA projector POVMs to precision $10^{-12}$.
+\end{enumerate}
+}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Exact rational bivariate Bernstein positivity certificates for Theorem~\ref{thm:pauli-gap}} (Checks~\texttt{C06}--\texttt{C07}, pure \texttt{Fraction} arithmetic, zero floating-point operations). Every single coefficient across all seven tables is non-negative and every polynomial is strictly positive at $(u, v) = (\frac{1}{2}, \frac{1}{2})$.}
+\label{tab:bernstein}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Region & Certified numerator & Bidegree $(d_u, d_v)$ & Total & Neg. \\
+\midrule
+Box~A ($c_2 \in [\frac{1}{4}, \frac{9}{20}]$) & $K_{\mathrm{gap}} = K^2 - \frac{1}{16}b^6$ & $(15, 3)$ & $64$ & $0$ \\
+Box~A ($c_2 \in [\frac{1}{4}, \frac{9}{20}]$) & $Q / v$ & $(11, 2)$ & $36$ & $0$ \\
+Box~A ($c_2 \in [\frac{1}{4}, \frac{9}{20}]$) & $(Q^2 - 4K^2 b^6) / v^2$ & $(24, 4)$ & $125$ & $0$ \\
+Box~B ($c_2 \in [\frac{9}{20}, \frac{1}{2}]$) & $Q / (w q)$ & $(8, 2)$ & $27$ & $0$ \\
+Box~B ($c_2 \in [\frac{9}{20}, \frac{1}{2}]$) & $(Q^2 - 4K^2 b^6) / (w^2 q^2)$ & $(16, 4)$ & $85$ & $0$ \\
+Box~B1 ($q \in [0, \frac{1}{2}]$) & $K_{\mathrm{gap}} / w$ & $(8, 3)$ & $36$ & $0$ \\
+Box~B2 ($q \in [\frac{1}{2}, 1]$) & $F_{\mathrm{drop}} / w$ & $(8, 1)$ & $18$ & $0$ \\
+\midrule
+\textbf{Total} & \textbf{All 7 global certificates} & --- & \textbf{391} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}
+\label{sec:open}
+
+Our results point to three concrete open problems bridging channel exclusion, entanglement theory, and observable-algebra geometry:
+
+\begin{openproblem}[Higher-Dimensional Symmetric Unitary Entanglement Gaps]
+Determine the exact entanglement-assisted versus unassisted threshold gap $[\alpha_{\mathrm{EA}}(d), \alpha_{\mathrm{un}}(d))$ for symmetric $n$-generator unitary families $\{e^{i\alpha H_a}\}_{a=1}^n \subset SU(d)$ (for instance, the $d^2 - 1$ generalized Gell-Mann or clock-shift Hermitian generators). In particular, does the minimum-entanglement probe at the unassisted onset $\alpha_{\mathrm{un}}(d)$ always align with a generalized Clifford magic state?
+\end{openproblem}
+
+\begin{openproblem}[Non-Divisor Schmidt Ranks on Weyl--Heisenberg Channels]
+Theorem~\ref{thm:min-entropy}(b) proves exact saturation $k_{\max}(r) = d^2 - d/r$ whenever $r \mid d$. When $r \nmid d$ (e.g., $d = 3$, $r = 2$, where \eqref{eq:min-entropy-ceiling} gives $k \le 9(1 - \frac{1}{6}) = 7.5$, hence $k \le 7$), is the integer floor $\lfloor d^2 - d/r \rfloor$ attainable by a Schmidt-rank-$r$ probe, or does a strict divisibility obstruction force $k_{\max}(r) < \lfloor d^2 - d/r \rfloor$?
+\end{openproblem}
+
+\begin{openproblem}[Optimal Average Exclusion Error for Non-Abelian Observable-Algebra Pinches]
+For general non-abelian unital $*$-subalgebras $\calA_1, \dots, \calA_n \subset M_d(\C)$ with block decompositions $\calA_i \cong \bigoplus_J M_{d_{i,J}}(\C) \otimes I_{n_{i,J}}$, express the optimal uniform-prior $k$-exclusion error $p_{\mathrm{err}}^{(k)}(\{\calP_{\calA_i}\})$ across arbitrary bipartite probes $\rho_{AB}$ directly in terms of the Zanardi--Lewis algebraic leakage matrix $K(\calA_i, \calA_j)$ and the commutant dimensions $\dim(\calA_i')$.
+\end{openproblem}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
