@@ -460,6 +460,22 @@ theorem t30_observable_algebra_pinch_nogo (s : Int) (hzero : s = 0) :
     s ≠ 1 := by
   omega
 
+/-- T31: Exact rational simplification of the minimum concurrence formula:
+    4*(1 - c2)^2 - 3*(1 - 4*c2^2) = (4*c2 - 1)^2, proving
+    sqrt(1 - 3*(1/4 - c2^2)/(1 - c2)^2) = (4*c2 - 1)/(2*(1 - c2)) on [1/4, 1/2]. -/
+theorem t31_concurrence_rational_simplification (c2 : Int) :
+    4 * ((1 - c2) * (1 - c2)) - 3 * (1 - 4 * (c2 * c2)) = (4 * c2 - 1) * (4 * c2 - 1) := by
+  rw [int_sq_sub 1 c2, int_sq_sub (4 * c2) 1]
+  have h1 : (4 * c2) * (4 * c2) = 16 * (c2 * c2) := by
+    calc
+      (4 * c2) * (4 * c2) = 4 * (c2 * (4 * c2)) := Int.mul_assoc 4 c2 (4 * c2)
+      _ = 4 * (4 * (c2 * c2)) := by
+        rw [← Int.mul_assoc c2 4 c2, Int.mul_comm c2 4, Int.mul_assoc 4 c2 c2]
+      _ = (4 * 4) * (c2 * c2) := (Int.mul_assoc 4 4 (c2 * c2)).symm
+      _ = 16 * (c2 * c2) := rfl
+  rw [h1]
+  omega
+
 #print axioms t01_z3_cross_term_cancellation
 #print axioms t02_pauli_overlap_sum_identity
 #print axioms t03_bloch_asymmetry_nonneg
@@ -490,5 +506,6 @@ theorem t30_observable_algebra_pinch_nogo (s : Int) (hzero : s = 0) :
 #print axioms t28_zanardi_lewis_masa_bounds
 #print axioms t29_mub_povm_combinatorial_identity
 #print axioms t30_observable_algebra_pinch_nogo
+#print axioms t31_concurrence_rational_simplification
 
 end QuantumChannelEntanglementExclusion

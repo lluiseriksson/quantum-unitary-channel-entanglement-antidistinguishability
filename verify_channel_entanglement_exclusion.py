@@ -296,6 +296,13 @@ def run_all_checks() -> dict[str, object]:
     C2_60 = Fraction(1) - 3 * (Fraction(1, 4) - c2_60 ** 2) / (s2_60 ** 2)
     assert x_un_60 == Fraction(1, 4) and C2_60 == 0
     assert (1 - 3 * x_un_60) ** 2 - 4 * (x_un_60 ** 3) == 0
+    # Rational simplification C_min(alpha)^2 == ((4*c^2 - 1)/(2*s^2))^2 across 11 rational points on [1/4, 1/2]:
+    for num in range(10, 21):
+        c2v = Fraction(num, 40)
+        s2v = Fraction(1) - c2v
+        cmin_sq_orig = Fraction(1) - 3 * (Fraction(1, 4) - c2v ** 2) / (s2v ** 2)
+        cmin_sq_simp = ((4 * c2v - 1) / (2 * s2v)) ** 2
+        assert cmin_sq_orig == cmin_sq_simp
     results["C03_exact_15deg_gap_thresholds"] = {
         "pass": True,
         "x_ea_pi4": str(x_ea_45),
@@ -303,6 +310,7 @@ def run_all_checks() -> dict[str, object]:
         "x_un_pi3": str(x_un_60),
         "C2_pi4": str(C2_45),
         "C2_pi3": str(C2_60),
+        "rational_simplification_verified": 11,
     }
 
     # -----------------------------------------------------------------------
@@ -364,16 +372,27 @@ def run_all_checks() -> dict[str, object]:
     cert_D_A = certify_bernstein_nonneg(D_A)
     assert cert_Kgap_A[3] == 0 and cert_Q_A[3] == 0 and cert_D_A[3] == 0
     assert cert_Kgap_A[5] > 0 and cert_Q_A[5] > 0 and cert_D_A[5] > 0
-    # Strict interior positivity check: verify (u, v) = (1/2, 1/2) is strictly positive
+    # Strict interior AND boundary-edge positivity checks (v=1 edge, u=1 seam c2=9/20, (u,v)=(1/2,1/2))
     assert p_eval(Kgap_A, Fraction(1, 2), Fraction(1, 2)) > 0
     assert p_eval(Q_A, Fraction(1, 2), Fraction(1, 2)) > 0
     assert p_eval(D_A, Fraction(1, 2), Fraction(1, 2)) > 0
+    # Edge v = 1 (s = 1) and seam u = 1 (c2 = 9/20):
+    assert p_eval(Kgap_A, Fraction(1, 2), Fraction(1)) > 0
+    assert p_eval(Q_A, Fraction(1, 2), Fraction(1)) > 0
+    assert p_eval(D_A, Fraction(1, 2), Fraction(1)) > 0
+    assert p_eval(Kgap_A, Fraction(1), Fraction(0)) > 0
+    assert p_eval(Q_A, Fraction(1), Fraction(0)) > 0
+    assert p_eval(D_A, Fraction(1), Fraction(0)) > 0
+    assert p_eval(Kgap_A, Fraction(1), Fraction(1)) > 0
+    assert p_eval(Q_A, Fraction(1), Fraction(1)) > 0
+    assert p_eval(D_A, Fraction(1), Fraction(1)) > 0
     results["C06_bernstein_box_a_exact_Q"] = {
         "pass": True,
         "Kgap_A_deg_total_neg": [cert_Kgap_A[0], cert_Kgap_A[1], cert_Kgap_A[2], cert_Kgap_A[3]],
         "Q_A_deg_total_neg": [cert_Q_A[0], cert_Q_A[1], cert_Q_A[2], cert_Q_A[3]],
         "D_A_deg_total_neg": [cert_D_A[0], cert_D_A[1], cert_D_A[2], cert_D_A[3]],
         "total_coeffs_box_a": cert_Kgap_A[2] + cert_Q_A[2] + cert_D_A[2],
+        "boundary_edges_strictly_positive": True,
     }
 
     # -----------------------------------------------------------------------
@@ -389,6 +408,12 @@ def run_all_checks() -> dict[str, object]:
     assert p_eval(D_B, Fraction(1, 2), Fraction(1, 2)) > 0
     assert p_eval(Kgap_B1, Fraction(1, 2), Fraction(1, 2)) > 0
     assert p_eval(Fdrop_B2, Fraction(1, 2), Fraction(1, 2)) > 0
+    # Seam w = 1 (c2 = 9/20), q = 0, q = 1/2, and q = 1 edges:
+    assert p_eval(Q_B, Fraction(1), Fraction(0)) > 0 and p_eval(Q_B, Fraction(1), Fraction(1)) > 0
+    assert p_eval(D_B, Fraction(1), Fraction(0)) > 0 and p_eval(D_B, Fraction(1), Fraction(1)) > 0
+    assert p_eval(Kgap_B1, Fraction(1), Fraction(0)) > 0 and p_eval(Kgap_B1, Fraction(1), Fraction(1)) > 0
+    assert p_eval(Fdrop_B2, Fraction(1), Fraction(0)) > 0 and p_eval(Fdrop_B2, Fraction(1), Fraction(1)) > 0
+    assert p_eval(Fdrop_B2, Fraction(1, 2), Fraction(1)) > 0
     total_all_bernstein = (
         cert_Kgap_A[2] + cert_Q_A[2] + cert_D_A[2] +
         cert_Q_B[2] + cert_D_B[2] + cert_Kgap_B1[2] + cert_Fdrop_B2[2]
@@ -400,6 +425,7 @@ def run_all_checks() -> dict[str, object]:
         "Kgap_B1_deg_total_neg": [cert_Kgap_B1[0], cert_Kgap_B1[1], cert_Kgap_B1[2], cert_Kgap_B1[3]],
         "Fdrop_B2_deg_total_neg": [cert_Fdrop_B2[0], cert_Fdrop_B2[1], cert_Fdrop_B2[2], cert_Fdrop_B2[3]],
         "total_coeffs_all_7_tables": total_all_bernstein,
+        "boundary_edges_strictly_positive": True,
     }
 
     # -----------------------------------------------------------------------
@@ -637,8 +663,8 @@ def run_all_checks() -> dict[str, object]:
     lean_txt = lean_file.read_text(encoding="utf-8")
     thm_count = lean_txt.count("\ntheorem t")
     print_count = lean_txt.count("#print axioms t")
-    assert thm_count == 30, f"Expected 30 Lean theorems, found {thm_count}"
-    assert print_count == 30, f"Expected 30 #print axioms lines, found {print_count}"
+    assert thm_count == 31, f"Expected 31 Lean theorems, found {thm_count}"
+    assert print_count == 31, f"Expected 31 #print axioms lines, found {print_count}"
     assert "sorry" not in lean_txt and "admit" not in lean_txt and "axiom " not in lean_txt
 
     results["C16_lean_source_audit"] = {

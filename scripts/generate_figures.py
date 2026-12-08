@@ -47,15 +47,15 @@ def fig1_entanglement_gap_and_concurrence() -> None:
     # Panel (a): Exact minimum concurrence C_min(alpha) across the 15-deg gap [45, 60] deg
     deg_gap = np.linspace(45.0, 60.0, 400)
     a_gap = np.radians(deg_gap)
-    c4 = np.cos(a_gap) ** 4
-    s4 = np.sin(a_gap) ** 4
-    C_min = np.sqrt(np.maximum(0.0, 1.0 - 3.0 * (0.25 - c4) / s4))
+    c2 = np.cos(a_gap) ** 2
+    s2 = np.sin(a_gap) ** 2
+    C_min = (4.0 * c2 - 1.0) / (2.0 * s2)
 
     ax1.axvspan(30.0, 45.0, color="#f6d6d6", alpha=0.65, label="Impossible (even with $C = 1$)")
     ax1.fill_between(deg_gap, 0.0, C_min, color="#fce8c5", alpha=0.75, label="Insufficient entanglement ($C < C_{\\min}$)")
     ax1.fill_between(deg_gap, C_min, 1.04, color="#cfe8dc", alpha=0.72, label="Entanglement-assisted feasible")
     ax1.axvspan(60.0, 90.0, color="#d3e3f8", alpha=0.65, label="Unassisted feasible ($C = 0$)")
-    ax1.plot(deg_gap, C_min, color="#0d4f8b", lw=2.5, label=r"$C_{\min}(\alpha)$ (exact, Thm. 1)")
+    ax1.plot(deg_gap, C_min, color="#0d4f8b", lw=2.5, label=r"$C_{\min}(\alpha)$ (exact, Thm. 3.2)")
     ax1.axvline(45.0, color="#9e2a2b", ls="--", lw=1.25)
     ax1.axvline(60.0, color="#1b5e20", ls="--", lw=1.25)
     ax1.scatter([45.0, 60.0], [1.0, 0.0], color=["#9e2a2b", "#1b5e20"], s=48, zorder=5)
@@ -92,26 +92,63 @@ def fig1_entanglement_gap_and_concurrence() -> None:
     c2_all = np.cos(a_all) ** 2
     P_landau = (c2_all - 0.25) * (4.0 * c2_all**2 + 3.0 * c2_all + 2.0)
 
-    # Compute exact Z_3 symmetry-breaking Bloch trajectory (u, z) on rx = ry = u, 2u^2 + z^2 = 1 for alpha in [60, 90]
-    deg_br = np.linspace(60.0, 90.0, 180)
+    # Compute exact Z_3 symmetry-breaking Bloch trajectory (r_x = r_y = u > 0, r_z >= 0, 2u^2 + z^2 = 1)
+    # under the true adjoint Bloch action U_a(alpha) = e^{i alpha sigma_a} -> R_a(-2 alpha)!
+    deg_br = np.linspace(60.0, 90.0, 181)
     z_branch = []
     u_branch = []
     for dval in deg_br:
         a = math.radians(dval)
-        Rs = [bloch_rot(ax, 2.0 * a) for ax in ("x", "y", "z")]
-        # Scan z in [0, 1/sqrt(3)] (descending branch from 1/sqrt(3) at 60 deg to 0 at 90 deg)
-        zs = np.linspace(0.0, 1.0 / math.sqrt(3.0), 1200)
-        best_z = 1.0 / math.sqrt(3.0)
-        best_abs = 1e9
-        for zv in zs:
+        Rs = [bloch_rot(ax, -2.0 * a) for ax in ("x", "y", "z")]
+
+        def signed_det(zv: float) -> float:
             uv = math.sqrt(max(0.0, 0.5 * (1.0 - zv * zv)))
             r = np.array([uv, uv, zv])
-            detv = abs(float(np.linalg.det(np.column_stack([R @ r for R in Rs]))))
-            if detv < best_abs:
-                best_abs = detv
-                best_z = zv
+            return float(np.linalg.det(np.column_stack([R @ r for R in Rs])))
+
+        if dval <= 60.0 + 1e-12:
+            best_z = 1.0 / math.sqrt(3.0)
+        elif dval >= 90.0 - 1e-12:
+            best_z = 0.0
+        else:
+            # Locate sign change of signed_det on [0, 1/sqrt(3)] and refine via bisection to 1e-13!
+            zs = np.linspace(0.0, 1.0 / math.sqrt(3.0), 400)
+            vals = [signed_det(float(z)) for z in zs]
+            lo, hi = 0.0, 1.0 / math.sqrt(3.0)
+            found = False
+            for idx in range(len(zs) - 1):
+                if vals[idx] == 0.0:
+                    lo = hi = float(zs[idx])
+                    found = True
+                    break
+                if vals[idx] * vals[idx + 1] < 0.0:
+                    lo, hi = float(zs[idx]), float(zs[idx + 1])
+                    found = True
+                    break
+            assert found, f"No coplanarity root found at alpha={dval} deg"
+            flo = signed_det(lo)
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                fmid = signed_det(mid)
+                if flo * fmid <= 0.0:
+                    hi = mid
+                else:
+                    lo, flo = mid, fmid
+            best_z = 0.5 * (lo + hi)
+        best_u = math.sqrt(max(0.0, 0.5 * (1.0 - best_z * best_z)))
+        # Assert exact coplanarity AND CFS feasibility (s <= 1, F <= 0) at every plotted point!
+        r_chk = np.array([best_u, best_u, best_z])
+        assert abs(signed_det(best_z)) < 1e-10
+        ca, sa = math.cos(a), math.sin(a)
+        u1 = ca * sa * (r_chk[1] - r_chk[0]) + sa * sa * r_chk[2]
+        u2 = ca * sa * (r_chk[2] - r_chk[1]) + sa * sa * r_chk[0]
+        u3 = ca * sa * (r_chk[0] - r_chk[2]) + sa * sa * r_chk[1]
+        x12, x23, x31 = ca**4 + u1**2, ca**4 + u2**2, ca**4 + u3**2
+        s_chk = x12 + x23 + x31
+        F_chk = 4.0 * x12 * x23 * x31 - (1.0 - s_chk) ** 2
+        assert s_chk <= 1.0 + 1e-10 and F_chk <= 1e-10, f"Infeasible at {dval} deg: s={s_chk}, F={F_chk}"
         z_branch.append(best_z)
-        u_branch.append(math.sqrt(max(0.0, 0.5 * (1.0 - best_z * best_z))))
+        u_branch.append(best_u)
     z_branch = np.array(z_branch)
     u_branch = np.array(u_branch)
 
@@ -243,10 +280,10 @@ def fig3_algebra_leakage_and_pinch_exclusion() -> None:
 
     ax2.axhline(0.0, color="#9e2a2b", ls="--", lw=1.5, label=r"Unitary Weyl–Heisenberg ($p_{\mathrm{err}}=0$)")
     ax2.annotate(
-        r"Universal No-Go (Thm. 4a):" + "\n" + r"$p_{\mathrm{err}}^{(k)} \geq \frac{k}{n d} > 0$ for all pinches",
-        xy=(0.50, 1.0 / 6.0), xytext=(0.48, 0.025),
+        r"MASA Floor (Thm. 6.1c): $p_{\mathrm{err}}^{(k)} \geq \frac{k}{n d}$" + "\n" + r"General Pinches (Thm. 6.1a): $p_{\mathrm{err}}^{(k)} > 0$",
+        xy=(0.50, 1.0 / 6.0), xytext=(0.43, 0.022),
         arrowprops=dict(arrowstyle="->", color="#0d4f8b", lw=1.2),
-        fontsize=8.8, zorder=8,
+        fontsize=8.5, zorder=8,
         bbox=dict(boxstyle="round,pad=0.26", fc="white", ec="#555555", alpha=0.98),
     )
     ax2.set_xlim(-0.05, 1.05)

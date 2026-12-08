@@ -85,10 +85,10 @@ def test_verifier_ast_zero_float():
             assert node.func.id != "float"
 
 
-def test_lean_source_30_theorems_zero_sorry():
+def test_lean_source_31_theorems_zero_sorry():
     txt = LEAN_FILE.read_text(encoding="utf-8")
-    assert txt.count("\ntheorem t") == 30
-    assert txt.count("#print axioms t") == 30
+    assert txt.count("\ntheorem t") == 31
+    assert txt.count("#print axioms t") == 31
     assert "sorry" not in txt
     assert "admit" not in txt
     assert "axiom " not in txt
@@ -401,3 +401,103 @@ def test_d3_4mub_masa_exact_k_exclusion_all_k():
             float(np.real(np.trace(Es[T] @ sigmas[i]))) for i in range(n) for T in subsets if i in T
         ) / n
         assert abs(p_err - k / (n * d)) < 1e-12
+
+
+def test_cmin_rational_simplification_and_pi_over_4_converse():
+    # Verify C_min(alpha) = sqrt(1 - 3*(1/4 - cos^4 a)/sin^4 a) == (4 cos^2 a - 1)/(2 sin^2 a) on [pi/4, pi/3]
+    for deg in np.linspace(45.0, 60.0, 61):
+        a = math.radians(deg)
+        c2, s2 = math.cos(a) ** 2, math.sin(a) ** 2
+        orig_sq = 1.0 - 3.0 * (0.25 - c2 * c2) / (s2 * s2)
+        simp = (4.0 * c2 - 1.0) / (2.0 * s2)
+        assert abs(orig_sq - simp * simp) < 1e-13
+        if deg < 59.9:
+            assert abs(math.sqrt(orig_sq) - simp) < 1e-12
+    # At alpha = pi/4, every R > 0 strictly violates CFS!
+    a45 = math.pi / 4.0
+    c2, s2 = 0.5, 0.5
+    rng = np.random.default_rng(45)
+    for R in (0.05, 0.2, 0.5, 1.0):
+        for _ in range(25):
+            r = rng.normal(size=3)
+            r = R * r / np.linalg.norm(r)
+            u1 = math.sqrt(c2 * s2) * (r[1] - r[0]) + s2 * r[2]
+            u2 = math.sqrt(c2 * s2) * (r[2] - r[1]) + s2 * r[0]
+            u3 = math.sqrt(c2 * s2) * (r[0] - r[2]) + s2 * r[1]
+            x12, x23, x31 = 0.25 + u1**2, 0.25 + u2**2, 0.25 + u3**2
+            s = x12 + x23 + x31
+            assert s > 1.0 or (1.0 - s) ** 2 < 4.0 * x12 * x23 * x31
+
+
+def test_broken_z3_bloch_rotation_minus_2alpha_branch():
+    # Confirm U_a(alpha) = e^{i alpha sigma_a} induces R_a(-2 alpha) on Bloch vectors,
+    # and check the exact broken-Z3 branch at 65 deg and 75 deg!
+    def rot(axis: str, theta: float) -> np.ndarray:
+        c, s = math.cos(theta), math.sin(theta)
+        if axis == "x":
+            return np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
+        if axis == "y":
+            return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
+        return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+    paulis = [
+        np.array([[0, 1], [1, 0]], dtype=complex),
+        np.array([[0, -1j], [1j, 0]], dtype=complex),
+        np.array([[1, 0], [0, -1]], dtype=complex),
+    ]
+    a = math.radians(65.0)
+    r_test = np.array([0.3, -0.5, math.sqrt(1.0 - 0.34)])
+    rho = 0.5 * (np.eye(2) + sum(r_test[k] * paulis[k] for k in range(3)))
+    for idx, ax in enumerate(("x", "y", "z")):
+        U = math.cos(a) * np.eye(2) + 1j * math.sin(a) * paulis[idx]
+        rho_out = U @ rho @ U.conj().T
+        r_out = np.array([float(np.real(np.trace(rho_out @ P))) for P in paulis])
+        assert np.allclose(r_out, rot(ax, -2.0 * a) @ r_test, atol=1e-13)
+
+    # Check exact coplanar root on rx = ry = u, rz >= 0 at 65 deg and 75 deg
+    for deg, expected_rz in ((65.0, 0.172), (75.0, 0.0145)):
+        ang = math.radians(deg)
+        Rs = [rot(ax, -2.0 * ang) for ax in ("x", "y", "z")]
+        lo, hi = 0.0, 1.0 / math.sqrt(3.0)
+        def fdet(zv: float) -> float:
+            uv = math.sqrt(max(0.0, 0.5 * (1.0 - zv * zv)))
+            rv = np.array([uv, uv, zv])
+            return float(np.linalg.det(np.column_stack([R @ rv for R in Rs])))
+        flo = fdet(lo)
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            if flo * fdet(mid) <= 0.0:
+                hi = mid
+            else:
+                lo, flo = mid, fdet(mid)
+        rz = 0.5 * (lo + hi)
+        assert abs(rz - expected_rz) < 0.005
+        assert abs(fdet(rz)) < 1e-11
+
+
+def test_arbitrary_probe_masa_pinch_inequality_vs_non_masa_counterexample():
+    # Verify (P_B x id)(rho_AB) >= (1/d) rho_AB for random bipartite states rho_AB (Thm 6.1c),
+    # and confirm non-MASA pinches {C I_d, M_d(C)} beat k/(nd) with p_err^(1) = 1/(2 d^2) < 1/(2d)!
+    rng = np.random.default_rng(61)
+    for d in (2, 3, 4):
+        A = rng.normal(size=(d * d, d * d)) + 1j * rng.normal(size=(d * d, d * d))
+        rho = A @ A.conj().T
+        rho /= np.trace(rho)
+        Q, _ = np.linalg.qr(rng.normal(size=(d, d)) + 1j * rng.normal(size=(d, d)))
+        pinched = sum(
+            np.kron(np.outer(Q[:, a], Q[:, a].conj()), np.eye(d))
+            @ rho
+            @ np.kron(np.outer(Q[:, a], Q[:, a].conj()), np.eye(d))
+            for a in range(d)
+        )
+        assert np.min(np.linalg.eigvalsh(pinched - rho / d)) >= -1e-12
+        # Non-MASA counterexample: A_1 = C I_d (depolarizing), A_2 = M_d(C) (identity)
+        phi = sum(np.kron(np.eye(d)[:, a], np.eye(d)[:, a]) for a in range(d)) / math.sqrt(d)
+        P_phi = np.outer(phi, phi.conj())
+        rho_1 = np.eye(d * d) / (d * d)
+        rho_2 = P_phi
+        E_1, E_2 = P_phi, np.eye(d * d) - P_phi
+        p_err_non_masa = 0.5 * float(np.real(np.trace(E_1 @ rho_1) + np.trace(E_2 @ rho_2)))
+        assert abs(p_err_non_masa - 1.0 / (2.0 * d * d)) < 1e-12
+        assert p_err_non_masa < 1.0 / (2.0 * d)
+
