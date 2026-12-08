@@ -156,8 +156,8 @@ def fig1_entanglement_gap_and_concurrence() -> None:
     l1, = ax2.plot(deg_all, P_landau, color="#8b1e3f", lw=2.3, label=r"Landau factor $P(\cos^2\alpha)$ (left)")
     ax2.axhline(0.0, color="#555555", ls=":", lw=1.0)
     ax2.axvline(60.0, color="#1b5e20", ls="--", lw=1.2)
-    l2, = ax2_r.plot(deg_br, z_branch, color="#1565c0", lw=2.2, label=r"Broken-$\mathbb{Z}_3$ $r_z(\alpha)$ (right)")
-    l3, = ax2_r.plot(deg_br, u_branch, color="#e65100", lw=2.0, ls="-.", label=r"Broken-$\mathbb{Z}_3$ $r_x=r_y(\alpha)$ (right)")
+    l2, = ax2_r.plot(deg_br, z_branch, color="#1565c0", lw=2.3, label=r"Branch $r_z(\alpha) \to 0$ (right)")
+    l3, = ax2_r.plot(deg_br, u_branch, color="#e65100", lw=2.1, ls="-.", label=r"Branch $r_x = r_y(\alpha) \to 1/\sqrt{2}$ (right)")
     ax2_r.axhline(1.0 / math.sqrt(3.0), color="#1b5e20", ls=":", lw=1.0, alpha=0.75)
     ax2_r.scatter([60.0], [1.0 / math.sqrt(3.0)], color="#1b5e20", s=45, zorder=5)
 
@@ -174,11 +174,11 @@ def fig1_entanglement_gap_and_concurrence() -> None:
     ax2_r.set_ylim(-0.04, 0.85)
     ax2.set_xlabel(r"Rotation angle $\alpha$ (degrees)")
     ax2.set_ylabel(r"Landau cubic $P(\cos^2\alpha)$", color="#8b1e3f")
-    ax2_r.set_ylabel(r"Optimal unassisted Bloch coordinates $(r_x, r_z)$", color="#1565c0")
+    ax2_r.set_ylabel(r"Coplanar branch $(r_x = r_y,\; r_z)$", color="#1565c0")
     ax2.set_title(r"(b) Landau Critical Sign Flip & Spontaneous $\mathbb{Z}_3$ Breaking")
     ax2.grid(True, ls=":", alpha=0.45)
     lines = [l1, l2, l3]
-    ax2.legend(lines, [ln.get_label() for ln in lines], loc="lower left", frameon=True, framealpha=0.92)
+    ax2.legend(lines, [ln.get_label() for ln in lines], loc="lower left", frameon=True, framealpha=0.95, fontsize=8.8)
 
     fig.savefig(OUT_DIR / "fig1_entanglement_gap_and_concurrence.png")
     plt.close(fig)
